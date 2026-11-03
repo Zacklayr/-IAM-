@@ -368,5 +368,5 @@ erDiagram
 - ## 15. Команда
 - №1 Team leader Erasyl
 - №2
-- №3 Biometric and QA engineer (Разработчик биометрического захода - тестировщик) Bolyssov Darkhan
+- №3 Biometric and Cybersecurity (Разработчик биометрического захода - тестировщик) - Bolyssov Darkhan
 - №4 
