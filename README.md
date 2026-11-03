@@ -366,7 +366,7 @@ erDiagram
 
 -Жоба репозиторийдегі [LICENSE](LICENSE) файлына сәйкес таратылады.
 - ## 15. Команда
-- №1
+- №1 Team leader Erasyl
 - №2
 - №3 Biometric and QA engineer (Разработчик биометрического захода - тестировщик) Bolyssov Darkhan
 - №4 
