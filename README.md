@@ -1,11 +1,11 @@
 # -IAM-
 # Университеттің жеке басты сәйкестендіру және рұқсат басқару платформасы (IAM)
 
-Университет қызметкерлері мен студенттері үшін бір кіру нүктесі арқылы жұмыс істейтін веб-платформа. Жүйе пайдаланушыны сәйкестендіреді, оның рөліне қарай қолжетімділікті береді және барлық маңызды әрекеттерді аудит журналында тіркейді.
+Университет қызметкерлері мен студенттері үшін бір кіру нүктесі арқылы жұмыс істейтін веб-платформа. Жүйе пайдаланушыны сәйкестендіреді, оның рөліне қарай бірегей интерфейс пен қолжетімділікті береді және барлық маңызды әрекеттерді аудит журналында тіркейді.
 
 **Жоба кезеңі:** жобалау және іске асыру  
 **Негізгі технологиялар:** Java 17+, Spring Boot, Spring Security, Thymeleaf, PostgreSQL, jjwt  
-**Интерфейс:** Веб-интерфейс (Thymeleaf)
+**Интерфейс:** Веб-нұсқа, әр рөлге арналған бірегей интерфейс және responsive layout
 
 ## 1. Жоба мақсаты
 
@@ -23,6 +23,10 @@
 - Кіру әрекеттерін шектеу (мысалы, көп қате әрекеттен кейін уақытша бloq).
 - Әкімші панелі арқылы пайдаланушыларды және рөлдерді басқару.
 - Аудит журналы мен есеп беру.
+- Әр рөлге арналған бірегей dashboard, навигация және функциялар.
+- Компьютер, планшет және Android-смартфондарға бейімделу (iPhone қолдауы жоқ).
+- Силлабус, тапсырма, жұмыс жіберу және платформаның ішінде тексеру.
+- Оқытушының пікір жазуы, бағалау және өзгерістер тарихын сақтау.
 - JUnit 5 арқылы тестілеу және GitHub Actions арқылы автоматты тексеру.
 
 ## 3. Жоспарланған функциялар
@@ -34,7 +38,12 @@
 - [ ] Қарапайым ABAC ережелері (уақыт, құрылғы немесе IP бойынша шектеу)
 - [ ] Кіру әрекеттерін шектеу (rate limiting)
 - [ ] Әкімші панелі
-- [ ] Веб-интерфейс (Thymeleaf)
+- [ ] Әр рөлге арналған бірегей веб-интерфейс
+- [ ] Responsive веб-нұсқа (iPhone қолдауы жоқ)
+- [ ] Силлабустарды басқару
+- [ ] Тапсырмалар, дедлайндар және файл/мәтін жіберу
+- [ ] Тапсырмаларды платформа ішінде тексеру және пікірлер
+- [ ] Бағаларды қою және өзгерістер тарихы
 - [ ] Аудит журналы және есептер
 - [ ] JUnit 5 тестілері (кемінде 20 тест)
 - [ ] GitHub Actions CI workflow
@@ -47,9 +56,13 @@
 
 | Рөл | Құқықтары |
 |---|---|
-| Студент | Өз профилін көру, MFA баптау, өз аудит жазбаларын көру |
-| Оқытушы | Студенттер тізімін көру (рұқсат шегінде), өз деректерін басқару |
-| Әкімші | Пайдаланушыларды, рөлдерді және ABAC ережелерін басқару, аудитті қарау |
+| Студент | Профиль, расписание, QR-қатысу, силлабус, тапсырма жіберу, баға және тексеру нәтижелері |
+| Оқытушы | Пәндер мен топтар, силлабус, тапсырма, жұмыс тексеру, баға қою және QR-қатысу |
+| Декан | Өз факультетінің студенттері, оқытушылары, үлгерімі, қатысуы және есептері |
+| Әкімші | Пайдаланушылар, рөлдер, ABAC ережелері, саясаттар және аудит |
+| Аудитор | Аудит журналдары мен өзгерістер тарихын тек оқу |
+
+Әр рөлдің интерфейсі бөлек dashboard, меню және рұқсат етілген әрекеттерден тұрады.
 
 ## 5. Технологиялық стек
 
@@ -72,8 +85,9 @@
 
 1. **Аутентификация қызметі** — тіркеу, кіру, MFA, JWT токендерін беру және жаңарту.
 2. **Рөл және саясат басқармасы** — RBAC рөлдері, рұқсаттар және ABAC ережелері.
-3. **Веб-интерфейс** — пайдаланушы беттері, кіру формалары және әкімші панелі.
-4. **Аудит және есеп** — кіру мен өзгерістерді тіркеу және есептер шығару.
+3. **Академиялық модуль** — расписание, QR-қатысу, силлабус, тапсырма, тексеру және бағалар.
+4. **Веб-интерфейс** — әр рөлге арналған dashboard, беттер және responsive layout.
+5. **Аудит және есеп** — кіру мен өзгерістерді тіркеу және есептер шығару.
 
 Барлық сұраныстар алдымен аутентификация қабатынан өтеді. Рұқсат тексерісі әр қорғалған ресурста Spring Security арқылы орындалады.
 
@@ -85,6 +99,8 @@
 4. Сәтті аутентификациядан кейін жүйе access және refresh токендерін береді.
 5. Әр сұраныста access токен тексеріледі, рөл мен ABAC ережелері қолданылады.
 6. Кіру әрекеті, сәтсіз әрекеттер және рөл өзгерістері аудит журналына жазылады.
+7. Оқытушы силлабус пен тапсырманы жариялайды, студент жұмысты жібереді, ал оқытушы оны сол платформада тексереді.
+8. Әр пайдаланушыға оның рөліне сәйкес жеке веб-интерфейс көрсетіледі.
 
 ## 8. Жоба құрылымы
 
@@ -113,6 +129,8 @@ IAM-Platform/
 - Access токеннің қолданылу мерзімі қысқа, refresh токен жаңартылады.
 - MFA құпия кілттері қорғалған түрде сақталады.
 - Аудит журналы өзгертілмейтін түрде жазылады.
+- Тапсырма файлдары типі, өлшемі және мазмұны бойынша тексеріледі.
+- Студент басқа студенттің тапсырмасын, бағасын немесе қатысуын өзгерте алмайды.
 - Бұл жүйе өндірістік деңгейдегі қауіпсіздік аудитінің орнын басмайды; оқу мақсатындағы шектеулер құжатта көрсетіледі.
 
 ## 10. Тестілеу және CI
@@ -121,14 +139,44 @@ IAM-Platform/
 - Әр pull request GitHub Actions арқылы автоматты тексеріледі.
 - Тесттер өтпейінше main тармағына қосу мүмкін емес.
 
-## 11. Git жұмыс процесі
+## 11. 4 апталық жоспар
+
+### 1-апта: жобалау және базалық каркас
+
+- **Team Leader:** архитектура, API-контракт, RBAC/ABAC және бірегей интерфейс талаптары.
+- **Backend Developer:** Spring Boot, PostgreSQL, JPA, миграциялар және негізгі entity.
+- **Cybersecurity/QA:** threat model, қауіпсіздік талаптары және тест жоспары.
+- **Frontend Developer:** веб-каркас, responsive layout және әр рөлдің dashboard каркасы.
+
+### 2-апта: аутентификация және рөлдер
+
+- **Team Leader:** архитектуралық review және функция көріну ережелерін бекіту.
+- **Backend Developer:** BCrypt, JWT, MFA, Spring Security, RBAC/ABAC және аудит.
+- **Cybersecurity/QA:** JWT, MFA, rate limiting, блокировка және рөл тесттері.
+- **Frontend Developer:** login, register, MFA, profile, access denied және role-based navigation.
+
+### 3-апта: академиялық модуль
+
+- **Team Leader:** расписание, QR-қатысу, бағалар және тапсырмалар интеграциясы.
+- **Backend Developer:** QR-қатысу, бағалар тарихы, силлабус, тапсырма, submission және review API.
+- **Cybersecurity/QA:** QR қайта қолдану, файлдар, дедлайндар, бағалар және рұқсаттарды тексеру.
+- **Frontend Developer:** силлабус, тапсырма, жұмыс жіберу, тексеру, баға және студент прогресі беттері.
+
+### 4-апта: интеграция және шығару
+
+- **Team Leader:** финалдық review, интеграция, құжаттама және демонстрация.
+- **Backend Developer:** әкімшілік API, есептер, іздеу, қателерді өңдеу және API құжаттамасы.
+- **Cybersecurity/QA:** regression, integration және security тесттері, кемінде 20 JUnit 5 тесті.
+- **Frontend Developer:** барлық бірегей интерфейстер, responsive тексеру және UI қателерін түзету.
+
+## 12. Git жұмыс процесі
 
 - Тармақтар: `main` (тұрақты нұсқа) және `develop` (жұмыс тармағы). Жұмыс `feature/*` тармақтарында жүргізіледі.
 - `main` тармағына тек pull request арқылы кіруге болады, оған кемінде бір командалас тексеру (code review) қажет.
 - Issues мен Trello карточкалары өзара байланыстырылады.
 - Құпия деректер (кілттер, парольдер) репозиторийге түспейді.
 
-## 12. Әзірлеу күйі
+## 13. Әзірлеу күйі
 
 Қазіргі кезең — талаптарды талдау, архитектураны жобалау және іске асыруды бастау. Нақты іске асырылу күйі осы README-дегі тапсырмалар арқылы жаңартылады.
 ## 1. Use Case диаграммасы
@@ -149,6 +197,10 @@ flowchart LR
         UC9([Пайдаланушыларды басқару])
         UC10([Аудит журналын қарау])
         UC11([Есеп шығару])
+        UC12([QR арқылы қатысуды растау])
+        UC13([Силлабус пен тапсырманы басқару])
+        UC14([Жұмысты тексеру және баға қою])
+        UC15([Рөлге арналған dashboard])
     end
     U --> UC1
     U --> UC2
@@ -161,6 +213,10 @@ flowchart LR
     A --> UC9
     A --> UC10
     A --> UC11
+    U --> UC12
+    U --> UC13
+    U --> UC14
+    U --> UC15
     U --> UC2
 ```
 
@@ -208,6 +264,14 @@ classDiagram
     class AuditService {
       +log(event) void
       +findByUser(userId) List~AuditEvent~
+    }
+    class AcademicService {
+      +createSyllabus(dto) Syllabus
+      +createAssignment(dto) Assignment
+      +submitAssignment(dto) Submission
+      +reviewSubmission(dto) Review
+      +recordAttendance(qrToken) AttendanceRecord
+      +setGrade(dto) Grade
     }
     class UserRepository {
       <<interface>>
@@ -280,6 +344,7 @@ classDiagram
     AccessPolicyService --> AbacRuleService
     RoleService --> UserRepository
     AuditService --> AuditRepository
+    AcademicService --> AccessPolicyService
     User "1" --> "*" Role
     Role "1" --> "*" Permission
     User --> UserStatus
@@ -298,6 +363,15 @@ erDiagram
     USERS ||--o{ REFRESH_TOKENS : "holds"
     USERS ||--o{ AUDIT_LOGS : "generates"
     ABAC_RULES }o--o| ROLES : "applies to"
+    COURSES ||--o{ SYLLABI : "has"
+    SYLLABI ||--o{ ASSIGNMENTS : "contains"
+    ASSIGNMENTS ||--o{ ASSIGNMENT_SUBMISSIONS : "receives"
+    ASSIGNMENT_SUBMISSIONS ||--o{ ASSIGNMENT_REVIEWS : "has"
+    COURSES ||--o{ LESSONS : "has"
+    LESSONS ||--o{ ATTENDANCE_QR_SESSIONS : "opens"
+    LESSONS ||--o{ ATTENDANCE_RECORDS : "records"
+    USERS ||--o{ GRADES : "receives"
+    GRADES ||--o{ GRADE_CHANGE_HISTORY : "has"
 
     USERS {
         INTEGER id PK
@@ -354,6 +428,75 @@ erDiagram
         TEXT ip_address
         TEXT occurred_at
         TEXT details
+    }
+    SYLLABI {
+        INTEGER id PK
+        INTEGER course_id FK
+        INTEGER teacher_id FK
+        TEXT title
+        TEXT status
+    }
+    ASSIGNMENTS {
+        INTEGER id PK
+        INTEGER syllabus_id FK
+        TEXT title
+        TEXT due_at
+        INTEGER max_score
+    }
+    ASSIGNMENT_SUBMISSIONS {
+        INTEGER id PK
+        INTEGER assignment_id FK
+        INTEGER student_id FK
+        TEXT content
+        TEXT submitted_at
+        TEXT status
+    }
+    ASSIGNMENT_REVIEWS {
+        INTEGER id PK
+        INTEGER submission_id FK
+        INTEGER reviewer_id FK
+        INTEGER score
+        TEXT comment
+        TEXT status
+    }
+    LESSONS {
+        INTEGER id PK
+        INTEGER course_id FK
+        INTEGER group_id FK
+        INTEGER teacher_id FK
+        TEXT starts_at
+        TEXT ends_at
+    }
+    ATTENDANCE_QR_SESSIONS {
+        INTEGER id PK
+        INTEGER lesson_id FK
+        TEXT qr_token_hash
+        TEXT expires_at
+        BOOLEAN revoked
+    }
+    ATTENDANCE_RECORDS {
+        INTEGER id PK
+        INTEGER lesson_id FK
+        INTEGER student_id FK
+        TEXT confirmed_at
+        TEXT status
+    }
+    GRADES {
+        INTEGER id PK
+        INTEGER course_id FK
+        INTEGER student_id FK
+        INTEGER teacher_id FK
+        INTEGER value
+        TEXT updated_at
+    }
+    GRADE_CHANGE_HISTORY {
+        INTEGER id PK
+        INTEGER grade_id FK
+        INTEGER changed_by FK
+        INTEGER old_value
+        INTEGER new_value
+        TEXT reason
+        TEXT changed_at
     }
 ```
 
