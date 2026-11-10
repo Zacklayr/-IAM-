@@ -586,6 +586,6 @@ erDiagram
 -Жоба репозиторийдегі [LICENSE](LICENSE) файлына сәйкес таратылады.
 - ## 15. Команда
 - №1 Team leader Erasyl
-- №2
+- №2 Developer Zhandos
 - №3 Biometric and Cybersecurity (Разработчик биометрического захода - тестировщик) - Darkhan
 - №4 
