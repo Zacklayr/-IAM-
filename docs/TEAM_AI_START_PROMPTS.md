@@ -52,32 +52,39 @@
 
 #### Неделя 2
 
-- В удаленной ветке `origin/bcrypt-security-2026` найден коммит `0c6bd22`
-  `Implement BCrypt password security` от 2026-11-11.
-- В этой ветке есть `PasswordConfig`, `PasswordService` и
+- Коммит `0c6bd22` `Implement BCrypt password security` от 2026-11-11
+  объединен в `main`.
+- В `main` есть `PasswordConfig`, `PasswordService` и
   `PasswordServiceTest` с 5 тестами BCrypt.
-- Ветка `origin/bcrypt-security-2026` не слита в `main`, поэтому BCrypt не
-  считается доступным в текущем рабочем состоянии проекта.
 - JWT access/refresh, регистрация, login, MFA/TOTP, RBAC, ABAC, rate limiting,
   блокировка аккаунтов, аудит и остальные задачи недели 2 не подтверждены.
 - Ветка `origin/sub` не содержит принятой реализации задач недели 2 и удаляет
   текущий проектный каркас относительно `main`; не использовать ее без
   отдельного согласования.
 
+### Работа Team Lead на текущем этапе
+
+- Созданы [ARCHITECTURE.md](ARCHITECTURE.md) и [API.md](API.md).
+- Зафиксированы модули, package layout, владельцы, порядок миграций,
+  QR-flow, security boundaries, error shape и integration gates.
+- Зафиксированы API routes для auth, identity, attendance, syllabi,
+  assignments, submissions, grades и audit.
+- Это архитектурные контракты, а не утверждение, что перечисленные backend
+  функции уже реализованы.
+
 ### Текущий вывод для ИИ команды
 
-Считать выполненными только инфраструктурный каркас в `main` и BCrypt-работу
-только после отдельного merge/cherry-pick коммита `0c6bd22`. Не объявлять
-первую или вторую неделю полностью закрытой. Следующий безопасный шаг —
-сначала согласовать серверную архитектуру Team Leader, затем перенести BCrypt
-в `main` и реализовать регистрацию/login с тестами; JWT, MFA, RBAC/ABAC,
-rate limiting и аудит остаются невыполненными.
+Считать выполненными инфраструктурный каркас и BCrypt в `main`. Не объявлять
+первую или вторую неделю полностью закрытой: регистрация/login, JWT, MFA,
+RBAC/ABAC, rate limiting и аудит остаются невыполненными. Серверная
+архитектура и API-контракт зафиксированы в `docs/ARCHITECTURE.md` и
+`docs/API.md`; следующая работа Backend должна следовать этим контрактам.
 
 ### Чего пока нет в `main`
 
 - Предметных entity пользователей, ролей, дисциплин и групп.
 - REST API и DTO.
-- Регистрации, логина, BCrypt, JWT и MFA/TOTP.
+- Регистрации, логина, JWT и MFA/TOTP.
 - RBAC/ABAC-проверок и бизнес-логики.
 - QR-сканирования посещаемости и проверки одноразового QR-токена.
 - Силлабусов, заданий, отправок, проверки работ и оценок.
@@ -106,8 +113,8 @@ rate limiting и аудит остаются невыполненными.
 1. В `main` нет domain entity, repository, REST API и собственной
    `SecurityFilterChain`; Spring Security пока запускает стандартную
    автоконфигурацию с временным паролем.
-2. BCrypt находится только в удаленной ветке
-   `origin/bcrypt-security-2026`, коммит `0c6bd22`, и не слит в `main`.
+2. BCrypt присутствует в `main` после merge коммита `0c6bd22`; отдельные
+   рабочие ветки команды удалены после объединения.
 3. JWT-зависимости есть в `pom.xml`, но JWT-сервис, access/refresh flow и
    logout отсутствуют.
 4. MFA/TOTP, RBAC/ABAC, rate limiting, блокировка аккаунтов и аудит
@@ -126,8 +133,8 @@ rate limiting и аудит остаются невыполненными.
 
 - Team Leader фиксирует API и порядок интеграции, затем принимает только
   проверенный merge/cherry-pick.
-- Backend переносит BCrypt в `main`, добавляет собственную security-конфигурацию
-  и реализует auth/RBAC с миграциями и тестами.
+- Backend использует уже объединенный BCrypt, добавляет собственную
+  security-конфигурацию и реализует auth/RBAC с миграциями и тестами.
 - Для каждой JPA-модели добавляется versioned Flyway migration; `ddl-auto`
   остается `validate`.
 - Команда решает вопрос Thymeleaf до начала frontend-работ: dependency +
@@ -231,14 +238,14 @@ rate limiting и аудит остаются невыполненными.
 ### Промт 1. Team Leader — неделя 3
 
 > Проведи приемку текущего состояния IAM Platform перед началом третьей
-> недели. Сверь `main`, `origin/bcrypt-security-2026`, `README.md`, `bible.txt`,
+> недели. Сверь `main`, `README.md`, `bible.txt`,
 > `pom.xml`, миграции и тесты. Подготовь короткий список подтвержденных и
 > неподтвержденных задач.
 >
 > Сначала утверди серверную архитектуру и API-контракты для registration/login,
 > JWT, MFA/TOTP, RBAC/ABAC, rate limiting, блокировки, аудита, QR-посещения,
-> силлабусов, заданий и оценок. Организуй перенос BCrypt только через
-> проверенный merge/cherry-pick. Не принимай код без тестов и `mvn clean
+> силлабусов, заданий и оценок. BCrypt уже объединен в `main`; проверь его
+> интеграцию и не принимай код без тестов и `mvn clean
 > verify`.
 >
 > Раздели работу на Backend, Cybersecurity/QA и Frontend. Особо проконтролируй
@@ -250,8 +257,8 @@ rate limiting и аудит остаются невыполненными.
 ### Промт 2. Backend Developer — неделя 3
 
 > Продолжи работу только после проверки архитектуры Team Leader. Закрой
-> незавершенные задачи недели 2: перенеси BCrypt из коммита `0c6bd22` после
-> согласования, добавь регистрацию/login, собственную конфигурацию Spring
+> незавершенные задачи недели 2: используй объединенный BCrypt, добавь
+> регистрацию/login, собственную конфигурацию Spring
 > Security, JWT access/refresh, logout, RBAC/ABAC, rate limiting, временную
 > блокировку и аудит.
 >
