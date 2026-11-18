@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Создать занятие — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>Создать занятие</h1>
+            <div class="page-actions">
+                <a th:href="@{/teacher/lessons}" class="btn btn-outline">← К списку занятий</a>
+            </div>
+        </div>
+
+        <div id="create-lesson-alert"></div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>Новое занятие</h2>
+            </div>
+            <div class="card-body">
+                <form id="create-lesson-form" novalidate>
+                    <div class="form-group">
+                        <label class="form-label" for="lesson-course">Предмет / курс</label>
+                        <select class="form-select" id="lesson-course" name="courseId" required>
+                            <option value="">Выберите предмет</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="lesson-group">Учебная группа</label>
+                        <select class="form-select" id="lesson-group" name="groupId" required>
+                            <option value="">Выберите группу</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="lesson-starts">Начало</label>
+                            <input type="datetime-local" class="form-input" id="lesson-starts" name="startsAt" required/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="lesson-ends">Конец</label>
+                            <input type="datetime-local" class="form-input" id="lesson-ends" name="endsAt" required/>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="lesson-room">Аудитория</label>
+                        <input type="text" class="form-input" id="lesson-room" name="room" placeholder="Напр. А-201"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Создать занятие</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="common/footer :: footer"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
+            const form = document.getElementById('create-lesson-form');
+            const alertDiv = document.getElementById('create-lesson-alert');
+            const courseSelect = document.getElementById('lesson-course');
+            const groupSelect = document.getElementById('lesson-group');
+
+            async function loadOptions() {
+                try {
+                    const [courses, groups] = await Promise.all([api.get('/courses'), api.get('/groups')]);
+                    courseSelect.innerHTML = '<option value="">Выберите предмет</option>' + courses.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
+                    groupSelect.innerHTML = '<option value="">Выберите группу</option>' + groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+                } catch (err) {
+                    showAlert('create-lesson-alert', err.message || 'Ошибка загрузки справочников', 'error');
+                }
+            }
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = form.querySelector('button[type="submit"]');
+                const original = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Создание...';
+
+                try {
+                    const payload = {
+                        courseId: parseInt(courseSelect.value),
+                        groupId: parseInt(groupSelect.value),
+                        startsAt: document.getElementById('lesson-starts').value,
+                        endsAt: document.getElementById('lesson-ends').value,
+                        room: document.getElementById('lesson-room').value.trim()
+                    };
+                    const data = await api.post('/lessons', payload);
+                    showAlert('create-lesson-alert', 'Занятие успешно создано!', 'success');
+                    setTimeout(() => { window.location.href = '/teacher/lessons'; }, 1200);
+                } catch (err) {
+                    btn.disabled = false;
+                    btn.textContent = original;
+                    showAlert('create-lesson-alert', err.message || 'Ошибка создания занятия', 'error');
+                }
+            });
+
+            loadOptions();
+        });
+    </script>
+</body>
+</html>

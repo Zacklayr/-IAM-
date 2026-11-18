@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} ?: 'Админ-панель'}">Админ-панель — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+    <style>
+        .role-header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%); color: #fff; padding: 2rem 0; border-radius: 0 0 var(--radius) var(--radius); margin-bottom: 2rem; }
+        .role-header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .welcome-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+        .user-badge { background: rgba(255,255,255,0.2); padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.875rem; backdrop-filter: blur(4px); }
+        .quick-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+        .stat-card .stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem; }
+        .stat-card .stat-label { font-size: 0.875rem; color: var(--text-muted); }
+        .action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+        .action-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem; text-align: center; transition: var(--transition); cursor: pointer; }
+        .action-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow); }
+        .action-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
+        .action-card h3 { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text); }
+        .action-card p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+        .alert-container { margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container">
+        <div id="alert-container" class="alert-container"></div>
+
+        <header class="role-header">
+            <div class="container">
+                <div class="welcome-row">
+                    <h1>Админ-панель</h1>
+                    <span class="user-badge" th:text="${#authentication.name} ?: 'Администратор'"></span>
+                </div>
+                <p>Управление пользователями, ролями, политиками доступа и мониторингом системы.</p>
+            </div>
+        </header>
+
+        <div class="quick-stats">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-users">—</div>
+                <div class="stat-label">Пользователей</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-roles">—</div>
+                <div class="stat-label">Ролей</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-active">—</div>
+                <div class="stat-label">Активных сессий</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-audit">—</div>
+                <div class="stat-label">Событий аудита</div>
+            </div>
+        </div>
+
+        <div class="action-grid">
+            <div class="action-card" onclick="location.href='/admin/users'">
+                <span class="action-icon">👥</span>
+                <h3>Пользователи</h3>
+                <p>Управление учётными записями</p>
+            </div>
+            <div class="action-card" onclick="location.href='/admin/roles'">
+                <span class="action-icon">🔑</span>
+                <h3>Роли и права</h3>
+                <p>RBAC и ABAC политики</p>
+            </div>
+            <div class="action-card" onclick="location.href='/admin/audit'">
+                <span class="action-icon">📋</span>
+                <h3>Аудит</h3>
+                <p>Журнал безопасности и событий</p>
+            </div>
+            <div class="action-card" onclick="location.href='/dashboard'">
+                <span class="action-icon">📊</span>
+                <h3>Общий дашборд</h3>
+                <p>Перейти на пользовательскую панель</p>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="common/footer :: footer"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
+        });
+    </script>
+</body>
+</html>

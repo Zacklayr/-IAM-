@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} ?: 'Дашборд преподавателя'}">Дашборд преподавателя — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+    <style>
+        .role-header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%); color: #fff; padding: 2rem 0; border-radius: 0 0 var(--radius) var(--radius); margin-bottom: 2rem; }
+        .role-header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .welcome-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+        .user-badge { background: rgba(255,255,255,0.2); padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.875rem; backdrop-filter: blur(4px); }
+        .quick-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+        .stat-card .stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem; }
+        .stat-card .stat-label { font-size: 0.875rem; color: var(--text-muted); }
+        .action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+        .action-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem; text-align: center; transition: var(--transition); cursor: pointer; }
+        .action-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow); }
+        .action-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
+        .action-card h3 { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text); }
+        .action-card p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+        .alert-container { margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container">
+        <div id="alert-container" class="alert-container"></div>
+
+        <header class="role-header">
+            <div class="container">
+                <div class="welcome-row">
+                    <h1>Дашборд преподавателя</h1>
+                    <span class="user-badge" th:text="${#authentication.name} ?: 'Преподаватель'"></span>
+                </div>
+                <p>Управляйте занятиями, силлабусами, заданиями, оценками и посещаемостью.</p>
+            </div>
+        </header>
+
+        <div class="quick-stats">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-lessons">—</div>
+                <div class="stat-label">Занятий на неделю</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-students">—</div>
+                <div class="stat-label">Студентов в группах</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-assignments">—</div>
+                <div class="stat-label">Активных заданий</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-pending">—</div>
+                <div class="stat-label">На проверке работ</div>
+            </div>
+        </div>
+
+        <div class="action-grid">
+            <div class="action-card" onclick="location.href='/teacher/lessons'">
+                <span class="action-icon">📅</span>
+                <h3>Занятия</h3>
+                <p>Создавайте и управляйте занятиями</p>
+            </div>
+            <div class="action-card" onclick="location.href='/teacher/qr'">
+                <span class="action-icon">📱</span>
+                <h3>QR-код посещаемости</h3>
+                <p>Генерируйте QR-код для отметки студентов</p>
+            </div>
+            <div class="action-card" onclick="location.href='/teacher/syllabi'">
+                <span class="action-icon">📖</span>
+                <h3>Силлабусы</h3>
+                <p>Создавайте и публикуйте силлабусы</p>
+            </div>
+            <div class="action-card" onclick="location.href='/teacher/assignments'">
+                <span class="action-icon">📝</span>
+                <h3>Задания</h3>
+                <p>Создавайте задания и отслеживайте сдачу</p>
+            </div>
+            <div class="action-card" onclick="location.href='/teacher/reviews'">
+                <span class="action-icon">✅</span>
+                <h3>Проверка работ</h3>
+                <p>Проверяйте отправленные студентами работы</p>
+            </div>
+            <div class="action-card" onclick="location.href='/teacher/grades'">
+                <span class="action-icon">📊</span>
+                <h3>Оценки</h3>
+                <p>Выставляйте и корректируйте оценки</p>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="common/footer :: footer"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
+            try {
+                const user = await api.get('/me');
+                document.getElementById('stat-lessons').textContent = user.lessonsCount || '0';
+                document.getElementById('stat-students').textContent = user.studentsCount || '0';
+                document.getElementById('stat-assignments').textContent = user.assignmentsCount || '0';
+                document.getElementById('stat-pending').textContent = user.pendingReviews || '0';
+            } catch (err) {
+                const container = document.getElementById('alert-container');
+                container.innerHTML = '<div class="alert alert-error">' + escapeHtml(err.message) + '</div>';
+            }
+        });
+    </script>
+</body>
+</html>

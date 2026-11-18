@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} ?: 'IAM Platform'">IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container" th:fragment="content">
+        <!-- Content injected by child templates -->
+    </main>
+
+    <footer th:replace="common/footer :: footer"></footer>
+
+    <div id="toast" class="toast hidden">
+        <div id="toast-message" class="toast-message"></div>
+        <button id="toast-close" class="toast-close">&times;</button>
+    </div>
+
+    <script th:inline="javascript">
+        /*[[
+        var API_BASE = /*[[#{api.base}]]*/ '/api/v1';
+        var CURRENT_USER = /*[[${currentUser}]]*/ null;
+        ]]*/
+    </script>
+</body>
+</html>
