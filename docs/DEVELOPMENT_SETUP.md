@@ -40,9 +40,4 @@ Health endpoint:
 http://localhost:8080/actuator/health
 ```
 
-The repository currently contains only the application bootstrap and
-development infrastructure. Domain entities, REST endpoints, authentication
-flows, and business rules are intentionally left for the backend developer.
 
-Team start prompts and the exact current project state are documented in
-[TEAM_AI_START_PROMPTS.md](TEAM_AI_START_PROMPTS.md).
