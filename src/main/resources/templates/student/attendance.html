@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>QR-посещаемость — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+    <style>
+        .qr-page { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+        .qr-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); overflow: hidden; }
+        .qr-header { background: #000; color: #fff; padding: 1.5rem; text-align: center; }
+        .qr-header h2 { margin-bottom: 0.5rem; }
+        .qr-body { padding: 1.5rem; text-align: center; }
+        .qr-result { margin-top: 1.5rem; padding: 1rem; border-radius: var(--radius); display: none; text-align: left; }
+        .qr-result.success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+        .qr-result.error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+        .qr-result.warning { background: #fffbeb; border: 1px solid #fef3c7; color: #854d0e; }
+        .btn-camera { width: 100%; padding: 1rem; font-size: 1rem; margin-top: 1rem; }
+        .camera-hint { margin-top: 0.75rem; font-size: 0.875rem; color: var(--text-muted); }
+        .manual-entry { margin-top: 1.5rem; text-align: left; border-top: 1px solid var(--border); padding-top: 1rem; }
+        .manual-entry .form-group { margin-bottom: 0.75rem; }
+    </style>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>QR-посещаемость</h1>
+            <div class="page-actions">
+                <a th:href="@{/student/dashboard}" class="btn btn-outline">← Назад к дашборду</a>
+            </div>
+        </div>
+
+        <div class="qr-page">
+            <div class="qr-card">
+                <div class="qr-header">
+                    <h2>📷 Сканирование QR-кода</h2>
+                    <p>Наведите камеру на QR-код преподавателя</p>
+                </div>
+                <div class="qr-body">
+                    <div id="qr-alert"></div>
+
+                    <div class="qr-scanner-container">
+                        <video id="qr-video" playsinline autoplay muted></video>
+                        <div class="qr-overlay">
+                            <div class="qr-scan-area"></div>
+                        </div>
+                    </div>
+
+                    <p class="camera-hint">Убедитесь, что камера разрешена и QR-код виден полностью</p>
+
+                    <button id="btn-start-scan" class="btn btn-primary btn-camera">Включить камеру</button>
+                    <button id="btn-stop-scan" class="btn btn-outline btn-camera hidden">Остановить сканирование</button>
+
+                    <div class="manual-entry">
+                        <h3 style="margin-bottom: 0.75rem; font-size: 0.95rem;">Или ввести токен вручную</h3>
+                        <form id="manual-token-form" novalidate>
+                            <div class="form-group">
+                                <label class="form-label" for="manual-token">Токен посещаемости</label>
+                                <input type="text" id="manual-token" class="form-input" placeholder="Введите токен из QR-кода"/>
+                            </div>
+                            <button type="submit" class="btn btn-secondary" style="width: 100%;">Подтвердить посещаемость</button>
+                        </form>
+                    </div>
+
+                    <div id="qr-result" class="qr-result"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="common/footer :: footer"></div>
+
+    <script th:src="@{/js/qr-scanner.js}" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
+            const startBtn = document.getElementById('btn-start-scan');
+            const stopBtn = document.getElementById('btn-stop-scan');
+            const video = document.getElementById('qr-video');
+            const resultDiv = document.getElementById('qr-result');
+            const alertDiv = document.getElementById('qr-alert');
+            let stream = null;
+            let scanning = false;
+
+            function showResult(msg, type) {
+                resultDiv.className = 'qr-result ' + (type === 'success' ? 'success' : type === 'error' ? 'error' : 'warning');
+                resultDiv.textContent = msg;
+                resultDiv.style.display = 'block';
+                resultDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            async function processToken(token) {
+                if (!token || !scanning) return;
+                scanning = false;
+                startBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+                try {
+                    const data = await api.post('/attendance/confirm', { token });
+                    showResult('✅ ' + (data.message || 'Посещаемость подтверждена сервером'), 'success');
+                } catch (err) {
+                    showResult('❌ ' + err.message, 'error');
+                    scanning = true;
+                    startBtn.classList.add('hidden');
+                    stopBtn.classList.remove('hidden');
+                }
+            }
+
+            startBtn.addEventListener('click', async () => {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                    video.srcObject = stream;
+                    scanning = true;
+                    startBtn.classList.add('hidden');
+                    stopBtn.classList.remove('hidden');
+                    showResult('', 'info');
+                } catch (err) {
+                    showAlert('qr-alert', 'Не удалось получить доступ к камере: ' + err.message, 'error');
+                }
+            });
+
+            stopBtn.addEventListener('click', () => {
+                if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+                video.srcObject = null;
+                scanning = false;
+                startBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+                resultDiv.style.display = 'none';
+            });
+
+            const manualForm = document.getElementById('manual-token-form');
+            manualForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const token = document.getElementById('manual-token').value.trim();
+                if (!token) return;
+                await processToken(token);
+            });
+        });
+    </script>
+</body>
+</html>

@@ -12,9 +12,12 @@ Base URL:
 /api/v1
 ```
 
-The current repository contains the Spring Boot bootstrap and BCrypt service.
-The modules below are the approved implementation boundaries for the remaining
-work; they are not claimed to be implemented yet.
+The current repository contains the Spring Boot bootstrap, BCrypt service,
+a custom `SecurityFilterChain` (`SecurityConfig.java`), a Thymeleaf web
+controller (`WebController.java`) and the frontend-каркас (шаблоны,
+стили, JS API-клиент). The modules below are the approved implementation
+boundaries for the remaining backend work; they are not claimed to be
+implemented yet.
 
 ## 2. Modules and ownership
 

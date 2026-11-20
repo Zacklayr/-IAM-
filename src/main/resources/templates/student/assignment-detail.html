@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Задание — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1 th:text="${assignment.title} ?: 'Задание'">Задание</h1>
+            <div class="page-actions">
+                <a th:href="@{/student/assignments}" class="btn btn-outline">← К списку заданий</a>
+            </div>
+        </div>
+
+        <div id="detail-alert"></div>
+
+        <div class="card" th:if="${assignment}">
+            <div class="card-body">
+                <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem;">
+                    <div>
+                        <h2 th:text="${assignment.title}">Название задания</h2>
+                        <p th:text="${assignment.description}" style="color: var(--text-muted); margin-top: 0.5rem;">Описание</p>
+                        <div style="margin-top: 1rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <span class="badge badge-info" th:text="${#temporals.format(assignment.dueAt, 'dd.MM.yyyy HH:mm')}">Дедлайн</span>
+                            <span class="badge badge-secondary" th:text="${'Макс. балл: ' + assignment.maxScore}">100</span>
+                            <span class="badge" th:class="${assignment.overdue ? 'badge-danger' : 'badge-success'}" th:text="${assignment.overdue ? 'Просрочено' : 'Активно'}">Активно</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${submission}" class="card" style="margin-top: 1.5rem;">
+                    <div class="card-header">
+                        <h2>Ваша отправка</h2>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Статус:</strong> <span class="badge" th:class="${submission.status === 'REVIEWED' ? 'badge-success' : submission.status === 'LATE' ? 'badge-warning' : 'badge-secondary'}" th:text="${submission.status}">Отправлено</span></p>
+                        <p th:if="${submission.content}" th:text="${'Содержание: ' + submission.content}">Содержание</p>
+                        <p th:if="${submission.submittedAt}" th:text="${'Отправлено: ' + #temporals.format(submission.submittedAt, 'dd.MM.yyyy HH:mm')}">Дата</p>
+                    </div>
+                </div>
+
+                <div th:unless="${submission}" class="card" style="margin-top: 1.5rem;">
+                    <div class="card-header">
+                        <h2>Отправить работу</h2>
+                    </div>
+                    <div class="card-body">
+                        <form id="submission-form" novalidate>
+                            <div class="form-group">
+                                <label class="form-label">Текст ответа</label>
+                                <textarea class="form-textarea" id="submission-content" name="content" rows="6" required placeholder="Введите ваш ответ или решение задания..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Прикрепить файл (опционально)</label>
+                                <input type="file" class="form-input" id="submission-file" name="file"/>
+                                <p class="form-hint">PDF, DOC, DOCX, TXT, ZIP. Макс. размер 10 МБ.</p>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Отправить работу</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script th:inline="javascript">
+            /*[[
+            var assignmentId = /*[[${assignment.id}]]*/ 0;
+            var hasSubmission = /*[[${submission != null}]]*/ false;
+            ]]*/
+        </script>
+        <script>
+            document.addEventListener('DOMContentLoaded', async () => {
+                if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
+                const alertDiv = document.getElementById('detail-alert');
+                const form = document.getElementById('submission-form');
+
+                if (form) {
+                    form.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const btn = form.querySelector('button[type="submit"]');
+                        const original = btn.textContent;
+                        btn.disabled = true;
+                        btn.textContent = 'Отправка...';
+
+                        const formData = new FormData();
+                        formData.append('content', document.getElementById('submission-content').value);
+                        const file = document.getElementById('submission-file').files[0];
+                        if (file) formData.append('file', file);
+
+                        try {
+                            const response = await fetch('/api/v1/assignments/' + assignmentId + '/submissions', {
+                                method: 'POST',
+                                headers: { 'Authorization': 'Bearer ' + sessionStorage.getItem('accessToken') },
+                                body: formData
+                            });
+                            if (response.status === 401) { window.location.href = '/auth/login'; return; }
+                            if (!response.ok) {
+                                const err = await response.json().catch(() => ({}));
+                                throw new Error(err.message || 'Ошибка отправки');
+                            }
+                            showAlert('detail-alert', 'Работа успешно отправлена!', 'success');
+                            setTimeout(() => location.reload(), 1200);
+                        } catch (err) {
+                            btn.disabled = false;
+                            btn.textContent = original;
+                            showAlert('detail-alert', err.message || 'Ошибка отправки работы', 'error');
+                        }
+                    });
+                }
+            });
+        </script>
+</body>
+</html>
