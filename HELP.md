@@ -1,35 +1,32 @@
-# Getting Started
+# IAM Platform: краткое руководство
 
-### Reference Documentation
-For further reference, please consider the following sections:
+Это не готовый production IAM, а текущий Spring Boot-каркас проекта. Перед изменениями прочитайте [README.md](README.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md) и [API.md](docs/API.md).
 
-* [Official Apache Maven documentation](https://maven.apache.org/guides/index.html)
-* [Spring Boot Maven Plugin Reference Guide](https://docs.spring.io/spring-boot/4.1.2/maven-plugin)
-* [Create an OCI image](https://docs.spring.io/spring-boot/4.1.2/maven-plugin/build-image.html)
-* [Spring Web](https://docs.spring.io/spring-boot/4.1.2/reference/web/servlet.html)
-* [Spring Security](https://docs.spring.io/spring-boot/4.1.2/reference/web/spring-security.html)
-* [Spring Data JPA](https://docs.spring.io/spring-boot/4.1.2/reference/data/sql.html#data.sql.jpa-and-spring-data)
-* [Validation](https://docs.spring.io/spring-boot/4.1.2/reference/io/validation.html)
-* [Spring Boot Actuator](https://docs.spring.io/spring-boot/4.1.2/reference/actuator/index.html)
-* [Flyway Migration](https://docs.spring.io/spring-boot/4.1.2/how-to/data-initialization.html#howto.data-initialization.migration-tool.flyway)
+## Запуск
 
-### Guides
-The following guides illustrate how to use some features concretely:
+Требования: JDK 17+, Maven 3.9+, Docker Desktop.
 
-* [Building a RESTful Web Service](https://spring.io/guides/gs/rest-service/)
-* [Serving Web Content with Spring MVC](https://spring.io/guides/gs/serving-web-content/)
-* [Building REST services with Spring](https://spring.io/guides/tutorials/rest/)
-* [Securing a Web Application](https://spring.io/guides/gs/securing-web/)
-* [Spring Boot and OAuth2](https://spring.io/guides/tutorials/spring-boot-oauth2/)
-* [Authenticating a User with LDAP](https://spring.io/guides/gs/authenticating-ldap/)
-* [Accessing Data with JPA](https://spring.io/guides/gs/accessing-data-jpa/)
-* [Validation](https://spring.io/guides/gs/validating-form-input/)
-* [Building a RESTful Web Service with Spring Boot Actuator](https://spring.io/guides/gs/actuator-service/)
+```powershell
+docker compose up -d postgres
+mvn clean verify
+mvn spring-boot:run
+```
 
-### Maven Parent overrides
+Health endpoint: `GET http://localhost:8080/actuator/health`.
 
-Due to Maven's design, elements are inherited from the parent POM to the project POM.
-While most of the inheritance is fine, it also inherits unwanted elements like `<license>` and `<developers>` from the parent.
-To prevent this, the project POM contains empty overrides for these elements.
-If you manually switch to a different parent and actually want the inheritance, you need to remove those overrides.
+## Профили и конфигурация
 
+Профиль по умолчанию — `local`. PostgreSQL берётся из `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; значения по умолчанию предназначены только для локального Docker Compose. В local-профиле Hibernate использует `ddl-auto: validate`, поэтому каждая JPA-модель должна иметь Flyway migration.
+
+Тестовый профиль использует H2 и `create-drop`, Flyway отключён. Это пока не заменяет проверку на чистой PostgreSQL.
+
+## Важное ограничение
+
+Сейчас `/api/v1` вызывается frontend-кодом, но backend REST-контроллеров нет. Не добавляйте фиктивные успешные ответы. Сначала реализуйте контракт из [API.md](docs/API.md), затем проводите e2e-проверку.
+
+## Проверка перед merge
+
+- `mvn clean verify` должен завершаться успешно.
+- Контекст Spring должен загружаться без дублирующихся bean.
+- Для каждой новой функции нужны migration, validation, authorization и тесты.
+- Секреты, JWT-ключи и реальные пароли не коммитятся.

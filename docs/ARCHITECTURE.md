@@ -1,148 +1,75 @@
-# IAM Platform: server architecture
+# Архитектура IAM Platform
 
-## 1. Scope
+## 1. Фактическое состояние
 
-The server is a versioned REST API for the university IAM platform. The
-frontend consumes the API and never decides authentication, authorization,
-group membership, deadlines, grades, or attendance validity on its own.
+Сейчас приложение — один Spring Boot-модуль с Thymeleaf web UI и частичным
+security service layer. В коде появились JWT, refresh-token, TOTP, RBAC/ABAC,
+rate-limit, lockout, QR и assignment security services, но нет auth REST
+controllers, полноценной identity/academic domain model или DTO.
 
-Base URL:
+Реализовано:
 
-```text
-/api/v1
-```
+- `IamApplication` и Maven build на Java 17 / Spring Boot 3.4.5.
+- `SecurityConfig`: CSRF cookie, form login, logout, публичные static/health/auth web routes, authentication для остальных web routes.
+- `PasswordService` и BCrypt encoder cost 12.
+- `WebController` и HTML-шаблоны для auth, student, teacher, admin.
+- `V1__baseline.sql` с технической таблицей `schema_version_marker`.
+- GitHub Actions workflow `.github/workflows/maven-verify.yml` с JDK 17 и
+  `mvn clean verify` для `main`/`develop`.
+- `V2__refresh_tokens.sql`, `RefreshToken` и `RefreshTokenRepository` для
+  хранения refresh token hash.
+- Security unit-тесты: 67 тестов проходят без failures/errors.
 
-The current repository contains the Spring Boot bootstrap, BCrypt service,
-a custom `SecurityFilterChain` (`SecurityConfig.java`), a Thymeleaf web
-controller (`WebController.java`) and the frontend-каркас (шаблоны,
-стили, JS API-клиент). The modules below are the approved implementation
-boundaries for the remaining backend work; they are not claimed to be
-implemented yet.
+Не реализовано:
 
-## 2. Modules and ownership
+- identity/academic предметная БД и миграции (кроме refresh_tokens);
+- auth REST и JWT filter; JWT/refresh/TOTP пока представлены сервисами без
+  сквозного endpoint flow;
+- server-side RBAC/ABAC, rate limit, lockout и audit пока не подключены к
+  HTTP-фильтрам и persistent domain model;
+- academic, attendance, submission, review и grade services;
+- единая JSON-ошибка и integration/security tests;
+- CI workflow.
 
-| Module | Responsibility | Primary owner |
-|---|---|---|
-| `auth` | Registration, login, JWT access/refresh, logout, MFA and lockout | Backend |
-| `identity` | Users, profiles, faculties, departments and groups | Backend |
-| `access` | Roles, permissions and ABAC object-level checks | Backend + Security/QA |
-| `academic` | Courses, lessons, syllabi, assignments, submissions and grades | Backend |
-| `attendance` | Short-lived QR sessions and attendance records | Backend + Security/QA |
-| `audit` | Append-only security and academic event history | Backend + Security/QA |
-| `admin` | Administrative statistics, user/role/policy management | Backend |
-| `web` | Role-specific responsive browser UI | Frontend |
-
-Team Lead owns the server boundaries, API compatibility and integration order.
-Backend owns implementation of server modules. Cybersecurity/QA owns security
-verification and tests. Frontend owns browser UI and must use the API contract.
-
-## 3. Package layout
-
-The backend should use feature-based packages:
+## 2. Целевая граница модулей
 
 ```text
-com.iam.platform
-├── auth
-├── identity
-├── access
-├── academic
-├── attendance
-├── audit
-├── admin
-├── common
-│   ├── error
-│   ├── security
-│   └── validation
-└── config
+web (Thymeleaf pages + REST controllers)
+  -> application (use cases, transactions, DTO)
+      -> domain (entities, policies, invariants)
+          -> infrastructure (JPA repositories, Flyway, token providers)
 ```
 
-Each feature may contain `controller`, `service`, `repository`, `entity`,
-`dto`, and `mapper` packages. Controllers must not contain business rules.
-Repositories must not enforce authorization; service/policy code must do that
-with the authenticated principal and resource ownership.
+Предлагаемые bounded contexts: `identity` (users/profile/organization), `access` (roles/permissions/policies), `academic` (courses/lessons/syllabi/assignments), `attendance` (QR sessions/records) и `audit` (append-only events).
 
-## 4. Authentication and authorization decisions
+Контроллеры не должны содержать бизнес-правила или доверять роли, времени и ownership из браузера.
 
-- Passwords are encoded with the existing BCrypt `PasswordEncoder` bean.
-- Access tokens are short-lived JWTs; refresh tokens are rotated, stored as
-  hashes, and revocable.
-- MFA uses TOTP. The secret is encrypted at rest and never returned by API
-  responses.
-- A custom `SecurityFilterChain` must replace Spring Boot's generated password.
-- Public endpoints are limited to health, registration, login, MFA verification
-  and refresh. All other API endpoints require authentication.
-- RBAC grants coarse permissions. ABAC additionally checks faculty,
-  department, group, course, teacher assignment and object ownership.
-- Students can read only their own profile, attendance, submissions and grades.
-- Teachers can act only on assigned courses and groups.
-- Audit entries are append-only for ordinary users, including administrators.
+## 3. Обязательные серверные инварианты
 
-## 5. Attendance QR flow
+- Пароль хранится только как BCrypt hash.
+- JWT access короткоживущий; refresh хранится/отзывается сервером и ротируется.
+- MFA challenge одноразовый и ограничен по времени.
+- Доступ проверяется на сервере по user, role, permission и scope.
+- QR session короткоживущая и одноразовая; проверяются подпись/хэш, срок, lesson, group и повторное использование.
+- Студент не может менять чужие submissions/grades/attendance; преподаватель работает только со своими courses/groups.
+- Grade update создаёт immutable audit/history record с обязательной причиной.
+- Upload ограничивается размером, MIME/расширением и безопасным именем; файл не исполняется.
 
-1. An authorized teacher opens a lesson and requests a QR session.
-2. The server generates a cryptographically random opaque token, stores only
-   its hash, binds it to the lesson/group, and sets a short expiry.
-3. The web client displays the QR code; the student scans it with the device
-   camera and sends the token to the server.
-4. The server checks authentication, expiry, revocation, lesson/group
-   membership, and whether that student already has a record.
-5. The server creates one attendance record and invalidates the session when
-   the configured use policy requires it.
-6. Creation, rejection, and confirmation are audited.
+## 4. Исправленный архитектурный блокер
 
-The token must not contain personal data. A client-side success message is not
-evidence of attendance until the server returns a successful response.
+Дублирование `PasswordConfig` устранено: оставлена одна конфигурация
+`com.iam.platform.config.PasswordConfig`. После исправления `mvn test`
+проходит, включая загрузку Spring ApplicationContext. При этом Spring всё ещё
+создаёт development-only generated password, потому что собственного
+`UserDetailsService`/auth backend пока нет; это нельзя считать production-ready
+аутентификацией.
 
-## 6. Academic work flow
+## 5. Порядок реализации
 
-Teachers create and publish syllabi and assignments only for assigned courses.
-Students can read assigned work and submit text/files before the server-side
-deadline. Teachers review submissions, comment, request revision, and assign a
-score. Grade changes require a reason and create an immutable history record.
-
-Uploaded files require server-side size, content-type, extension, and storage
-validation. Files must not be executed or served from an executable path.
-
-## 7. Persistence and migrations
-
-Flyway is the only schema change mechanism. `spring.jpa.hibernate.ddl-auto`
-remains `validate` for the local profile. Every entity change requires a
-versioned migration and a test against a clean database.
-
-Initial domain migration order:
-
-1. users, roles, permissions, user-role and role-permission relations;
-2. faculties, departments, groups, courses and profiles;
-3. lessons, QR sessions and attendance records;
-4. syllabi, assignments, submissions, reviews, grades and grade history;
-5. refresh tokens, MFA secrets, ABAC rules and audit logs.
-
-## 8. Error and observability rules
-
-All API errors use one JSON shape:
-
-```json
-{
-  "timestamp": "2026-01-01T12:00:00Z",
-  "status": 403,
-  "code": "ACCESS_DENIED",
-  "message": "You are not allowed to access this resource",
-  "path": "/api/v1/grades/10"
-}
-```
-
-Validation errors return `400`; unauthenticated requests return `401`;
-authenticated but unauthorized requests return `403`; missing resources return
-`404`; conflicts such as duplicate attendance return `409`. Never return
-passwords, MFA secrets, refresh tokens, or internal stack traces.
-
-## 9. Integration gates for week 3
-
-- API contract reviewed by Team Lead before controller implementation.
-- BCrypt branch changes are present in `main` and tests pass.
-- Registration/login and custom security configuration exist before protected
-  academic endpoints are accepted.
-- Every domain table has a Flyway migration.
-- QR, grade, assignment, upload, deadline and object-level authorization tests
-  exist before the feature is called complete.
-- `mvn clean verify` passes before merge.
+1. Создать identity/access entity, repositories, migrations и DTO.
+2. Реализовать register/login/logout/refresh и JWT filter поверх готовых
+   security services.
+3. Подключить MFA, RBAC/ABAC, lockout, rate limiting и audit к API.
+4. Реализовать academic/attendance/grade use cases и контроллеры.
+5. Добавить persistence/integration/negative tests и проверить PostgreSQL.
+6. Подключить frontend к фактическим response DTO; затем провести end-to-end.

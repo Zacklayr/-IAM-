@@ -94,6 +94,11 @@ public class WebController {
         return "student/profile";
     }
 
+    @GetMapping("/profile")
+    public String profile() {
+        return "redirect:/student/profile";
+    }
+
     /* ---------- Teacher ---------- */
     @GetMapping("/teacher/dashboard")
     public String teacherDashboard(Model model, Principal principal) {

@@ -1,0 +1,125 @@
+ОТЧЁТ О ФАКТИЧЕСКОМ СОСТОЯНИИ IAM PLATFORM
+Дата проверки: 2026-11-24
+
+Статус: SECURITY SERVICE LAYER MERGED, BACKEND НЕ ГОТОВ К СКВОЗНОЙ ИНТЕГРАЦИИ
+
+Источники проверки:
+- фактические файлы src/, pom.xml, миграции и тесты;
+- ветка `origin/bcrypt-security-2026` и merge-коммит `6fedee6`;
+- docs/ARCHITECTURE.md, docs/API.md, docs/SECURITY_TEST_PLAN.md;
+- docs/THREAT_MODEL.md, docs/DEVELOPMENT_SETUP.md и docs/TEAM_AI_START_PROMPTS.md.
+
+Правило оценки: функция считается реализованной только при наличии серверного
+кода и подтверждающего теста. Зависимость, HTML-страница, JS-вызов или API
+описание не считаются готовым сквозным backend flow.
+
+1. TEAM LEAD / SERVER ARCHITECTURE
+
+Сделано:
+- Ветка `origin/bcrypt-security-2026` слита в `main` merge-коммитом `6fedee6`.
+- Merge прошёл без конфликтов.
+- Устранено дублирование `PasswordConfig`; ApplicationContext загружается.
+- Добавлены архитектурные документы, API-контракт, threat model и security
+  test plan.
+- Добавлен GitHub Actions workflow `.github/workflows/maven-verify.yml` для
+  `mvn clean verify` на `main` и `develop`.
+- Сохранена граница: security services добавлены, но REST/domain интеграция
+  не объявлена готовой.
+
+Не сделано:
+- Нет реальных REST-контроллеров `/api/v1` и DTO.
+- Нет identity/academic domain entity и application service-слоёв.
+- Frontend ещё не подключён к фактическим серверным DTO.
+
+2. BACKEND
+
+Реализовано:
+- Spring Boot 3.4.5, Java 17 в pom.xml, Maven build.
+- PostgreSQL, Flyway, JPA, Security, Actuator, Thymeleaf и JJWT.
+- `PasswordService` с BCrypt cost 12.
+- `SecurityConfig` с CSRF-cookie, form login, logout и публичными
+  static/health/auth web routes.
+- `JwtService`: генерация, проверка подписи/срока и извлечение subject.
+- `RefreshTokenService`: случайный token, SHA-256 hash, expiry и revoke.
+- `TotpService`: генерация секрета, URI и проверка одноразового кода.
+- `RoleService` и `AbacService`: базовые role/resource/ownership проверки.
+- `RateLimitService`: 10 запросов на client за 60 секунд.
+- `LoginAttemptService`: блокировка после 5 ошибок на 15 минут.
+- `AttendanceQrService`: expiry, signature flag, group/student match и
+  повторное использование QR.
+- `AssignmentSecurityService`: deadline, duplicate submission и grade access.
+- `AuditLogService`: append-only in-memory события.
+- `RefreshToken` entity, repository и `V2__refresh_tokens.sql`.
+- `V1__baseline.sql` по-прежнему содержит только техническую таблицу.
+- Для обычного `local` запуска добавлен обязательный `JWT_SECRET`; в test
+  profile используется отдельный тестовый secret.
+
+Ограничения:
+- Нет register/login/MFA/refresh/logout REST endpoints и JWT filter.
+- Security services не подключены к реальному HTTP security flow.
+- Большинство state хранится in-memory; это не production persistence.
+- Нет users, roles, permissions, faculties, departments, groups, courses,
+  lessons, syllabi, assignments, submissions, reviews и grades entity/API.
+- Нет единого JSON error handler по API-контракту.
+- Нет полноценной истории оценок, обязательной причины изменения и
+  persistent audit.
+- Нет безопасной серверной загрузки файлов.
+
+3. CYBERSECURITY / QA
+
+Добавлено покрытие:
+- BCrypt, JWT, refresh tokens, TOTP.
+- RBAC/ABAC, rate limit и account lockout.
+- QR: expired, reused, tampered/signature, wrong group и student mismatch.
+- Assignment deadline, duplicate submission и grading permissions.
+- Audit event recording/filtering.
+- Threat model и security test plan в docs/.
+
+Последняя проверка:
+- Команда: `mvn clean verify -q`.
+- Результат: PASS.
+- Tests run: 67.
+- Failures: 0.
+- Errors: 0.
+- Skipped: 0.
+- ApplicationContext загружается.
+
+Не покрыто:
+- Нет MockMvc/integration-тестов реальных auth REST endpoints.
+- Нет PostgreSQL integration для domain/audit/lockout/rate-limit state.
+- Нет проверки полного JSON error contract (`401/403/409/422/413`).
+- Нет frontend end-to-end с реальными `/api/v1` endpoints.
+
+4. FRONTEND
+
+Реализовано как UI-каркас:
+- Thymeleaf auth, student, teacher и admin страницы.
+- Responsive CSS, мобильная навигация и JS API client.
+- Bearer access token, подготовка refresh-token flow и обработка 401/403.
+- QR camera helper через getUserMedia/jsQR и teacher QR UI.
+- Loading, empty и error states.
+
+Не подтверждено:
+- Login/register/MFA, QR attendance, submissions, reviews и grades не имеют
+  сквозного серверного сценария.
+- Серверные ownership, deadlines, 401/403/409 и JSON errors нельзя подтвердить
+  только по UI.
+
+5. СЛЕДУЮЩИЕ БЛОКЕРЫ
+
+1) Добавить identity/access entity, repositories, DTO, migrations и services.
+2) Подключить JWT/refresh/TOTP services к register/login/refresh/logout/MFA API.
+3) Подключить RBAC/ABAC, rate limiting, lockout и audit к HTTP security flow.
+4) Реализовать academic и attendance API с одноразовой QR-проверкой.
+5) Реализовать submissions, reviews, grades, историю оценок и file validation.
+6) Добавить MockMvc, PostgreSQL integration и security negative tests.
+7) Проверить Flyway на чистой PostgreSQL.
+8) После появления реальных DTO провести frontend end-to-end интеграцию.
+
+ИТОГ
+
+После merge в main присутствует security service layer с 67 проходящими
+тестами, refresh-token migration, threat model, security test plan и CI
+workflow. Архитектурный и unit-test gates закрыты. Backend REST, identity/
+academic domain, production persistence и сквозная frontend-интеграция ещё
+не реализованы, поэтому проект не готов к production deployment.

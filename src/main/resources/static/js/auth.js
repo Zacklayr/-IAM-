@@ -1,5 +1,9 @@
 /* ===== Auth page handlers ===== */
 document.addEventListener('DOMContentLoaded', () => {
+    const navToggle = document.getElementById('navbar-toggle');
+    const navMenu = document.getElementById('navbar-menu');
+    navToggle?.addEventListener('click', () => navMenu?.classList.toggle('open'));
+    document.querySelectorAll('.btn-logout, [data-logout]').forEach((button) => button.addEventListener('click', (event) => { event.preventDefault(); logout(); }));
     const loginForm = document.getElementById('login-form');
     const registerForm = document.getElementById('register-form');
     const mfaForm = document.getElementById('mfa-form');
@@ -15,6 +19,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value;
+            if (!username || !password) {
+                btn.disabled = false;
+                btn.textContent = original;
+                showAlert('login-alert', 'Введите имя пользователя и пароль.', 'error');
+                return;
+            }
 
             try {
                 const data = await api.post('/auth/login', { username, password });
@@ -53,6 +63,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 firstName: document.getElementById('reg-first-name').value.trim(),
                 lastName: document.getElementById('reg-last-name').value.trim(),
             };
+            if (!registerForm.checkValidity()) {
+                registerForm.reportValidity();
+                btn.disabled = false;
+                btn.textContent = original;
+                return;
+            }
 
             try {
                 await api.post('/auth/register', payload);
@@ -80,6 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const challengeId = sessionStorage.getItem('mfa_challenge') || new URLSearchParams(window.location.search).get('challenge');
 
             try {
+                if (!/^\d{6}$/.test(code) || !challengeId) throw new Error('Введите 6-значный код MFA.');
                 const data = await api.post('/auth/mfa/verify', { challengeId, code });
                 setAuthData(data.accessToken, data.refreshToken, data.user || {});
                 sessionStorage.removeItem('mfa_challenge');
