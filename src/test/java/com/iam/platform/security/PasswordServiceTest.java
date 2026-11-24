@@ -1,4 +1,3 @@
-
 package com.iam.platform.security;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -57,5 +56,39 @@ class PasswordServiceTest {
             IllegalArgumentException.class,
             () -> passwordService.hashPassword(null)
         );
+    }
+
+    @Test
+    void shouldRejectBlankPassword() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> passwordService.hashPassword("   ")
+        );
+    }
+
+    @Test
+    void shouldRejectNullRawPasswordDuringVerification() {
+        String hash = passwordService.hashPassword("StrongPassword123!");
+
+        assertFalse(passwordService.verifyPassword(null, hash));
+    }
+
+    @Test
+    void shouldRejectNullEncodedPassword() {
+        assertFalse(
+            passwordService.verifyPassword("StrongPassword123!", null)
+        );
+    }
+
+    @Test
+    void shouldGenerateDifferentHashesForSamePassword() {
+        String password = "StrongPassword123!";
+
+        String firstHash = passwordService.hashPassword(password);
+        String secondHash = passwordService.hashPassword(password);
+
+        assertNotEquals(firstHash, secondHash);
+        assertTrue(passwordService.verifyPassword(password, firstHash));
+        assertTrue(passwordService.verifyPassword(password, secondHash));
     }
 }
