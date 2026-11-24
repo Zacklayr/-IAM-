@@ -1,136 +1,125 @@
 ОТЧЁТ О ФАКТИЧЕСКОМ СОСТОЯНИИ IAM PLATFORM
 Дата проверки: 2026-11-24
 
-Статус: АРХИТЕКТУРНЫЙ GATE ЗАКРЫТ, BACKEND НЕ ГОТОВ К ИНТЕГРАЦИИ
+Статус: SECURITY SERVICE LAYER MERGED, BACKEND НЕ ГОТОВ К СКВОЗНОЙ ИНТЕГРАЦИИ
 
 Источники проверки:
 - фактические файлы src/, pom.xml, миграции и тесты;
-- отсутствие .github/workflows;
-- docs/ARCHITECTURE.md;
-- docs/API.md;
-- docs/DEVELOPMENT_SETUP.md;
-- docs/TEAM_AI_START_PROMPTS.md.
+- ветка `origin/bcrypt-security-2026` и merge-коммит `6fedee6`;
+- docs/ARCHITECTURE.md, docs/API.md, docs/SECURITY_TEST_PLAN.md;
+- docs/THREAT_MODEL.md, docs/DEVELOPMENT_SETUP.md и docs/TEAM_AI_START_PROMPTS.md.
 
 Правило оценки: функция считается реализованной только при наличии серверного
-кода и подтверждающего теста. Зависимость в pom.xml, HTML-страница, JS-вызов
-или описание в API.md не считаются реализацией backend.
+кода и подтверждающего теста. Зависимость, HTML-страница, JS-вызов или API
+описание не считаются готовым сквозным backend flow.
 
 1. TEAM LEAD / SERVER ARCHITECTURE
 
-Реализовано:
-- Зафиксированы архитектурные границы, bounded contexts, серверные инварианты
-  и порядок реализации в docs/ARCHITECTURE.md.
-- Зафиксирован API-контракт /api/v1, формат JSON-ошибки и ожидаемые routes в
-  docs/API.md.
-- Зафиксированы правила локального запуска, профилей и merge-gates в
-  docs/DEVELOPMENT_SETUP.md.
-- Подготовлены developer-facing инструкции для Backend, Security/QA и
-  Frontend в docs/TEAM_AI_START_PROMPTS.md.
-- В проекте есть начальная SecurityFilterChain.
-
-Не реализовано или не подтверждено:
-- Реальных REST-контроллеров /api/v1 нет.
-- Нет backend DTO, domain entity, repository и service-слоёв.
-- Нет подтверждённой интеграции frontend с серверными DTO.
+Сделано:
+- Ветка `origin/bcrypt-security-2026` слита в `main` merge-коммитом `6fedee6`.
+- Merge прошёл без конфликтов.
+- Устранено дублирование `PasswordConfig`; ApplicationContext загружается.
+- Добавлены архитектурные документы, API-контракт, threat model и security
+  test plan.
 - Добавлен GitHub Actions workflow `.github/workflows/maven-verify.yml` для
   `mvn clean verify` на `main` и `develop`.
-- Дублирование Spring bean passwordConfig устранено.
+- Сохранена граница: security services добавлены, но REST/domain интеграция
+  не объявлена готовой.
+
+Не сделано:
+- Нет реальных REST-контроллеров `/api/v1` и DTO.
+- Нет identity/academic domain entity и application service-слоёв.
+- Frontend ещё не подключён к фактическим серверным DTO.
 
 2. BACKEND
 
 Реализовано:
 - Spring Boot 3.4.5, Java 17 в pom.xml, Maven build.
-- Подключены Web, Validation, Security, JPA, Actuator, PostgreSQL, Flyway,
-  Thymeleaf и JJWT-зависимости.
-- Реализован PasswordService с BCrypt cost 12.
-- Добавлена собственная SecurityConfig: CSRF-cookie, form login, logout,
-  публичные static/health/auth web routes и authentication для остальных web
-  routes.
-- Есть техническая Flyway-миграция V1__baseline.sql, создающая только
-  schema_version_marker.
+- PostgreSQL, Flyway, JPA, Security, Actuator, Thymeleaf и JJWT.
+- `PasswordService` с BCrypt cost 12.
+- `SecurityConfig` с CSRF-cookie, form login, logout и публичными
+  static/health/auth web routes.
+- `JwtService`: генерация, проверка подписи/срока и извлечение subject.
+- `RefreshTokenService`: случайный token, SHA-256 hash, expiry и revoke.
+- `TotpService`: генерация секрета, URI и проверка одноразового кода.
+- `RoleService` и `AbacService`: базовые role/resource/ownership проверки.
+- `RateLimitService`: 10 запросов на client за 60 секунд.
+- `LoginAttemptService`: блокировка после 5 ошибок на 15 минут.
+- `AttendanceQrService`: expiry, signature flag, group/student match и
+  повторное использование QR.
+- `AssignmentSecurityService`: deadline, duplicate submission и grade access.
+- `AuditLogService`: append-only in-memory события.
+- `RefreshToken` entity, repository и `V2__refresh_tokens.sql`.
+- `V1__baseline.sql` по-прежнему содержит только техническую таблицу.
+- Для обычного `local` запуска добавлен обязательный `JWT_SECRET`; в test
+  profile используется отдельный тестовый secret.
 
-Подтверждено отсутствующим:
-- Нет entity/repository/service для users, roles, permissions, факультетов,
-  кафедр, групп, курсов и профилей.
-- Нет register/login REST API, MFA/TOTP, JWT access/refresh, rotation,
-  revocation и server-side logout.
-- Нет RBAC/ABAC, rate limiting, account lockout и полноценного audit.
-- Нет /me, /users, /roles и назначения ролей.
-- Нет API lessons, courses, schedule и attendance QR sessions.
-- Нет серверной QR-проверки срока, подписи/хэша, lesson, group,
-  повторного использования и duplicate attendance.
-- Нет syllabi, assignments, submissions, reviews, grades и безопасной загрузки
-  файлов.
-- Нет истории изменения оценок и обязательной причины изменения.
-- Нет доменных Flyway-миграций.
+Ограничения:
+- Нет register/login/MFA/refresh/logout REST endpoints и JWT filter.
+- Security services не подключены к реальному HTTP security flow.
+- Большинство state хранится in-memory; это не production persistence.
+- Нет users, roles, permissions, faculties, departments, groups, courses,
+  lessons, syllabi, assignments, submissions, reviews и grades entity/API.
 - Нет единого JSON error handler по API-контракту.
-
-Архитектурный gate:
-- Оставлена одна конфигурация `com.iam.platform.config.PasswordConfig`.
-- Повторная загрузка ApplicationContext успешна.
-- В логах остаётся generated security password Spring Security: это временная
-  development-конфигурация, а не реализованный IAM login.
+- Нет полноценной истории оценок, обязательной причины изменения и
+  persistent audit.
+- Нет безопасной серверной загрузки файлов.
 
 3. CYBERSECURITY / QA
 
-Тесты:
-- PasswordServiceTest содержит 5 unit-тестов BCrypt; они проходят.
-- IamApplicationTests содержит contextLoads и теперь проходит.
-- Всего обнаружено 6 тестовых сценариев: 5 BCrypt и 1 context test.
+Добавлено покрытие:
+- BCrypt, JWT, refresh tokens, TOTP.
+- RBAC/ABAC, rate limit и account lockout.
+- QR: expired, reused, tampered/signature, wrong group и student mismatch.
+- Assignment deadline, duplicate submission и grading permissions.
+- Audit event recording/filtering.
+- Threat model и security test plan в docs/.
 
 Последняя проверка:
-- Команда: mvn test -q
-- Результат: PASS
-- Успешно: 6 тестов
-- Ошибка: 0
+- Команда: `mvn clean verify -q`.
+- Результат: PASS.
+- Tests run: 67.
+- Failures: 0.
+- Errors: 0.
+- Skipped: 0.
 - ApplicationContext загружается.
-- Полный backend integration gate всё ещё не закрыт: REST/domain/auth
-  реализация отсутствует.
 
-Не реализовано:
-- Нет отдельного threat model и security test plan.
-- Нет security/integration-тестов auth, JWT, refresh, logout, MFA/TOTP,
-  RBAC/ABAC, rate limiting и lockout.
-- Нет негативных QR-тестов: expired, reused, tampered, чужой урок, чужая
-  группа и подтверждение за другого студента.
-- Нет тестов доступа к чужим оценкам, изменения оценок без права, дедлайнов,
-  late submission, безопасной загрузки и immutable audit.
-- Нет проверки миграций на чистой PostgreSQL.
-- Нет CI security/build gate.
+Не покрыто:
+- Нет MockMvc/integration-тестов реальных auth REST endpoints.
+- Нет PostgreSQL integration для domain/audit/lockout/rate-limit state.
+- Нет проверки полного JSON error contract (`401/403/409/422/413`).
+- Нет frontend end-to-end с реальными `/api/v1` endpoints.
 
 4. FRONTEND
 
 Реализовано как UI-каркас:
 - Thymeleaf auth, student, teacher и admin страницы.
-- Responsive CSS и мобильная навигация.
-- JS API client с base path /api/v1, Bearer access token, подготовкой
-  refresh-token flow и обработкой 401/403/API errors.
+- Responsive CSS, мобильная навигация и JS API client.
+- Bearer access token, подготовка refresh-token flow и обработка 401/403.
 - QR camera helper через getUserMedia/jsQR и teacher QR UI.
-- UI-состояния loading, empty и error в основных экранах.
-- Страницы teacher для assignments, reviews, grades и syllabi добавлены.
+- Loading, empty и error states.
 
 Не подтверждено:
-- Frontend не может пройти end-to-end интеграцию без backend controllers.
 - Login/register/MFA, QR attendance, submissions, reviews и grades не имеют
-  работающего серверного сценария.
-- Серверные 401/403/409, сроки QR, дедлайны и ownership нельзя подтвердить
+  сквозного серверного сценария.
+- Серверные ownership, deadlines, 401/403/409 и JSON errors нельзя подтвердить
   только по UI.
 
-5. ОБЩИЕ БЛОКЕРЫ И ПОРЯДОК РАБОТ
+5. СЛЕДУЮЩИЕ БЛОКЕРЫ
 
 1) Добавить identity/access entity, repositories, DTO, migrations и services.
-2) Реализовать register/login/JWT/refresh/logout и MFA/TOTP.
-3) Реализовать server-side RBAC/ABAC, rate limiting, lockout и audit.
+2) Подключить JWT/refresh/TOTP services к register/login/refresh/logout/MFA API.
+3) Подключить RBAC/ABAC, rate limiting, lockout и audit к HTTP security flow.
 4) Реализовать academic и attendance API с одноразовой QR-проверкой.
 5) Реализовать submissions, reviews, grades, историю оценок и file validation.
-6) Добавить unit, integration, security и negative tests.
+6) Добавить MockMvc, PostgreSQL integration и security negative tests.
 7) Проверить Flyway на чистой PostgreSQL.
 8) После появления реальных DTO провести frontend end-to-end интеграцию.
 
 ИТОГ
 
-Подтверждены: Spring Boot-каркас, базовая SecurityConfig, BCrypt, частичный
-Thymeleaf frontend, успешная загрузка ApplicationContext и CI workflow.
-Backend IAM/academic/attendance/audit/admin отсутствует. Все 6 текущих тестов
-проходят, но проект нельзя считать готовым к интеграции или production
-deployment до реализации REST/domain/security слоёв и их тестирования.
+После merge в main присутствует security service layer с 67 проходящими
+тестами, refresh-token migration, threat model, security test plan и CI
+workflow. Архитектурный и unit-test gates закрыты. Backend REST, identity/
+academic domain, production persistence и сквозная frontend-интеграция ещё
+не реализованы, поэтому проект не готов к production deployment.

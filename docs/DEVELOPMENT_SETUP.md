@@ -12,7 +12,7 @@
 docker compose up -d postgres
 ```
 
-Параметры по умолчанию находятся в `docker-compose.yml` и рассчитаны только на локальную разработку. Для другого окружения задайте `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
+Параметры по умолчанию находятся в `docker-compose.yml` и рассчитаны только на локальную разработку. Для другого окружения задайте `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`. Для non-test запуска обязательно задайте `JWT_SECRET` длиной не менее 32 байт; секрет нельзя коммитить.
 
 ## Сборка и запуск
 
@@ -30,8 +30,11 @@ mvn spring-boot:run
 ## Текущее подтверждённое поведение
 
 - `mvn test` проходит: 6 тестов, 0 ошибок.
-- `PasswordServiceTest` проверяет 5 сценариев BCrypt.
+- `mvn clean verify` проходит: 67 тестов, 0 failures, 0 errors.
+- `PasswordServiceTest` проверяет 9 сценариев BCrypt.
 - `IamApplicationTests.contextLoads` загружает Spring ApplicationContext.
+- Security tests покрывают JWT, refresh tokens, TOTP, RBAC/ABAC, QR,
+  assignments, audit, rate limit и account lockout.
 - В логах остаётся generated security password: это временная Spring Security
   development-конфигурация, а не реализованный IAM login.
 

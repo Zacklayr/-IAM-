@@ -2,11 +2,16 @@
 
 ## Фактическая база
 
-Проект — Java 17 / Spring Boot 3.4.5. Реализованы Spring Boot-каркас, BCrypt `PasswordService` с 5 unit-тестами, базовый `SecurityFilterChain`, Flyway technical baseline и Thymeleaf UI-каркас. REST API `/api/v1`, domain model, JWT, MFA, RBAC/ABAC, audit, academic backend и CI отсутствуют. Frontend вызывает будущие routes и не доказывает их существование.
+Проект — Java 17 / Spring Boot 3.4.5. Реализованы Spring Boot-каркас,
+BCrypt, JWT/refresh/TOTP/RBAC/ABAC/QR/assignment security services, базовый
+`SecurityFilterChain`, Flyway baseline, refresh-token migration, Thymeleaf UI
+и CI workflow. `mvn clean verify` проходит: 67 тестов без failures/errors.
+REST API `/api/v1`, identity/academic domain model и сквозной auth flow пока
+отсутствуют. Frontend вызывает будущие routes и не доказывает их существование.
 
-Архитектурный блокер duplicate `PasswordConfig` уже устранён; `mvn test`
+Архитектурный блокер duplicate `PasswordConfig` устранён; `mvn clean verify`
 проходит. Следующий блокер — отсутствие domain/auth backend и реальных REST
-controllers.
+controllers, которые должны подключить уже созданные security services.
 
 ## Общие правила для любого агента
 

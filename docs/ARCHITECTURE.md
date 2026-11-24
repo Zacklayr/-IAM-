@@ -2,7 +2,10 @@
 
 ## 1. Фактическое состояние
 
-Сейчас приложение — один Spring Boot-модуль с Thymeleaf web UI. В коде есть пакеты `config`, `security` и `web`, но нет domain/application/infrastructure слоёв, JPA entity, repository, REST controller или DTO.
+Сейчас приложение — один Spring Boot-модуль с Thymeleaf web UI и частичным
+security service layer. В коде появились JWT, refresh-token, TOTP, RBAC/ABAC,
+rate-limit, lockout, QR и assignment security services, но нет auth REST
+controllers, полноценной identity/academic domain model или DTO.
 
 Реализовано:
 
@@ -13,12 +16,17 @@
 - `V1__baseline.sql` с технической таблицей `schema_version_marker`.
 - GitHub Actions workflow `.github/workflows/maven-verify.yml` с JDK 17 и
   `mvn clean verify` для `main`/`develop`.
+- `V2__refresh_tokens.sql`, `RefreshToken` и `RefreshTokenRepository` для
+  хранения refresh token hash.
+- Security unit-тесты: 67 тестов проходят без failures/errors.
 
 Не реализовано:
 
-- предметная БД и миграции;
-- auth REST, JWT access/refresh, MFA/TOTP, rotation/revocation;
-- server-side RBAC/ABAC, rate limit, lockout и audit;
+- identity/academic предметная БД и миграции (кроме refresh_tokens);
+- auth REST и JWT filter; JWT/refresh/TOTP пока представлены сервисами без
+  сквозного endpoint flow;
+- server-side RBAC/ABAC, rate limit, lockout и audit пока не подключены к
+  HTTP-фильтрам и persistent domain model;
 - academic, attendance, submission, review и grade services;
 - единая JSON-ошибка и integration/security tests;
 - CI workflow.
@@ -58,10 +66,10 @@ web (Thymeleaf pages + REST controllers)
 
 ## 5. Порядок реализации
 
-1. Устранить duplicate bean и добавить regression check.
-2. Создать identity/access entity, repositories, migrations и DTO.
-3. Реализовать register/login/logout/refresh и JWT filter.
-4. Добавить MFA, RBAC/ABAC, lockout, rate limiting и audit.
-5. Реализовать academic/attendance/grade use cases и контроллеры.
-6. Добавить security/integration/negative tests и CI.
-7. Подключить frontend к фактическим response DTO; затем провести end-to-end.
+1. Создать identity/access entity, repositories, migrations и DTO.
+2. Реализовать register/login/logout/refresh и JWT filter поверх готовых
+   security services.
+3. Подключить MFA, RBAC/ABAC, lockout, rate limiting и audit к API.
+4. Реализовать academic/attendance/grade use cases и контроллеры.
+5. Добавить persistence/integration/negative tests и проверить PostgreSQL.
+6. Подключить frontend к фактическим response DTO; затем провести end-to-end.
