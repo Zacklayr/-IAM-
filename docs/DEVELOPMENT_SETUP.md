@@ -27,9 +27,13 @@ mvn spring-boot:run
 
 `application.yml` включает `local` по умолчанию. Local использует PostgreSQL и `ddl-auto: validate`; schema должна создаваться Flyway. Test использует H2, `create-drop` и отключённый Flyway.
 
-## Текущее ожидаемое поведение
+## Текущее подтверждённое поведение
 
-До исправления двух `PasswordConfig` контекстный `IamApplicationTests` падает на создании двух `passwordEncoder`. `PasswordServiceTest` изолирован и проверяет 5 сценариев BCrypt.
+- `mvn test` проходит: 6 тестов, 0 ошибок.
+- `PasswordServiceTest` проверяет 5 сценариев BCrypt.
+- `IamApplicationTests.contextLoads` загружает Spring ApplicationContext.
+- В логах остаётся generated security password: это временная Spring Security
+  development-конфигурация, а не реализованный IAM login.
 
 ## Правила изменений
 

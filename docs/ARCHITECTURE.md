@@ -11,6 +11,8 @@
 - `PasswordService` и BCrypt encoder cost 12.
 - `WebController` и HTML-шаблоны для auth, student, teacher, admin.
 - `V1__baseline.sql` с технической таблицей `schema_version_marker`.
+- GitHub Actions workflow `.github/workflows/maven-verify.yml` с JDK 17 и
+  `mvn clean verify` для `main`/`develop`.
 
 Не реализовано:
 
@@ -45,9 +47,14 @@ web (Thymeleaf pages + REST controllers)
 - Grade update создаёт immutable audit/history record с обязательной причиной.
 - Upload ограничивается размером, MIME/расширением и безопасным именем; файл не исполняется.
 
-## 4. Главный текущий блокер
+## 4. Исправленный архитектурный блокер
 
-В проекте одновременно существуют `com.iam.platform.config.PasswordConfig` и `com.iam.platform.security.PasswordConfig`, оба объявляют `passwordEncoder`. Оставить нужно одну конфигурацию. До исправления нельзя считать Spring context и интеграционный gate зелёными.
+Дублирование `PasswordConfig` устранено: оставлена одна конфигурация
+`com.iam.platform.config.PasswordConfig`. После исправления `mvn test`
+проходит, включая загрузку Spring ApplicationContext. При этом Spring всё ещё
+создаёт development-only generated password, потому что собственного
+`UserDetailsService`/auth backend пока нет; это нельзя считать production-ready
+аутентификацией.
 
 ## 5. Порядок реализации
 

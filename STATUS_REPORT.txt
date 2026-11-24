@@ -1,127 +1,136 @@
-ОТЧЁТ О НЕЗАВЕРШЁННЫХ ЗАДАЧАХ IAM PLATFORM
+ОТЧЁТ О ФАКТИЧЕСКОМ СОСТОЯНИИ IAM PLATFORM
 Дата проверки: 2026-11-24
 
-Источники проверки:
-- docs/ARCHITECTURE.md
-- docs/API.md
-- docs/DEVELOPMENT_SETUP.md
-- docs/TEAM_AI_START_PROMPTS.md
-- фактическое состояние src/, pom.xml, миграций, тестов и .github/
+Статус: АРХИТЕКТУРНЫЙ GATE ЗАКРЫТ, BACKEND НЕ ГОТОВ К ИНТЕГРАЦИИ
 
-Важно: в документах описаны роли, требования и API-контракт. Часть функций
-в документах названа запланированной или ожидаемой, но в коде не реализована.
-Поэтому ниже указано фактическое состояние репозитория, а не только наличие
-описания функции в Markdown.
+Источники проверки:
+- фактические файлы src/, pom.xml, миграции и тесты;
+- отсутствие .github/workflows;
+- docs/ARCHITECTURE.md;
+- docs/API.md;
+- docs/DEVELOPMENT_SETUP.md;
+- docs/TEAM_AI_START_PROMPTS.md.
+
+Правило оценки: функция считается реализованной только при наличии серверного
+кода и подтверждающего теста. Зависимость в pom.xml, HTML-страница, JS-вызов
+или описание в API.md не считаются реализацией backend.
 
 1. TEAM LEAD / SERVER ARCHITECTURE
 
-Сделано:
-- Подготовлены архитектурные границы модулей и зоны ответственности.
-- Подготовлен API-контракт в docs/API.md.
-- Описаны правила безопасности, QR-посещаемости, академического процесса,
-  миграций и интеграционные gates в docs/ARCHITECTURE.md.
-- В проекте присутствует начальная SecurityFilterChain.
+Реализовано:
+- Зафиксированы архитектурные границы, bounded contexts, серверные инварианты
+  и порядок реализации в docs/ARCHITECTURE.md.
+- Зафиксирован API-контракт /api/v1, формат JSON-ошибки и ожидаемые routes в
+  docs/API.md.
+- Зафиксированы правила локального запуска, профилей и merge-gates в
+  docs/DEVELOPMENT_SETUP.md.
+- Подготовлены developer-facing инструкции для Backend, Security/QA и
+  Frontend в docs/TEAM_AI_START_PROMPTS.md.
+- В проекте есть начальная SecurityFilterChain.
 
-Не сделано или не подтверждено:
-- Архитектура и API пока не доведены до рабочего backend-кода: в проекте
-  отсутствуют реальные REST-контроллеры API /api/v1.
-- Не подтверждён рабочий порядок интеграции backend с frontend реальными
-  контроллерами и DTO.
-- Не закрыт integration gate: mvn test / mvn clean verify не проходят.
-- В проекте отсутствует GitHub Actions workflow для автоматического
-  mvn clean verify.
-- Не устранён конфликт двух Spring bean с именем passwordConfig:
-  com.iam.platform.security.PasswordConfig и
-  com.iam.platform.config.PasswordConfig.
+Не реализовано или не подтверждено:
+- Реальных REST-контроллеров /api/v1 нет.
+- Нет backend DTO, domain entity, repository и service-слоёв.
+- Нет подтверждённой интеграции frontend с серверными DTO.
+- Добавлен GitHub Actions workflow `.github/workflows/maven-verify.yml` для
+  `mvn clean verify` на `main` и `develop`.
+- Дублирование Spring bean passwordConfig устранено.
 
-2. BACKEND DEVELOPER
+2. BACKEND
 
-Сделано:
-- Создан Spring Boot каркас приложения.
-- Подключены PostgreSQL, Flyway, JPA, Security и Actuator зависимости.
-- Реализован PasswordService на BCrypt.
-- Для PasswordService есть 5 unit-тестов, они проходят.
-- Добавлена техническая миграция V1__baseline.sql.
-- Добавлена начальная SecurityConfig.
+Реализовано:
+- Spring Boot 3.4.5, Java 17 в pom.xml, Maven build.
+- Подключены Web, Validation, Security, JPA, Actuator, PostgreSQL, Flyway,
+  Thymeleaf и JJWT-зависимости.
+- Реализован PasswordService с BCrypt cost 12.
+- Добавлена собственная SecurityConfig: CSRF-cookie, form login, logout,
+  публичные static/health/auth web routes и authentication для остальных web
+  routes.
+- Есть техническая Flyway-миграция V1__baseline.sql, создающая только
+  schema_version_marker.
 
-Не сделано:
-- Нет domain entity, repository и service-слоёв для пользователей, ролей,
-  permissions, факультетов, кафедр, групп, курсов и профилей.
-- Нет рабочих auth REST endpoints: register, login, MFA verify, refresh,
-  logout и MFA setup.
-- Нет JWT access/refresh token flow, rotation и revocation.
-- Нет RBAC/ABAC-проверок на сервере.
-- Нет rate limiting, временной блокировки аккаунтов и полноценного audit.
-- Нет API /me, /users, /roles и назначения ролей.
-- Нет API уроков, курсов, расписания и QR-сессий посещаемости.
-- Нет серверной проверки QR-токена: срока действия, группы, урока,
+Подтверждено отсутствующим:
+- Нет entity/repository/service для users, roles, permissions, факультетов,
+  кафедр, групп, курсов и профилей.
+- Нет register/login REST API, MFA/TOTP, JWT access/refresh, rotation,
+  revocation и server-side logout.
+- Нет RBAC/ABAC, rate limiting, account lockout и полноценного audit.
+- Нет /me, /users, /roles и назначения ролей.
+- Нет API lessons, courses, schedule и attendance QR sessions.
+- Нет серверной QR-проверки срока, подписи/хэша, lesson, group,
   повторного использования и duplicate attendance.
-- Нет моделей и API силлабусов, заданий, submissions, reviews и безопасной
-  загрузки файлов.
-- Нет API оценок, истории изменений оценок и обязательной причины изменения.
-- Нет полного набора Flyway-миграций для доменных таблиц.
-- Нет единого JSON error response согласно контракту API.
-- Контекстный тест приложения падает до запуска из-за конфликта bean
-  passwordConfig. Поэтому backend нельзя считать готовым к интеграции.
+- Нет syllabi, assignments, submissions, reviews, grades и безопасной загрузки
+  файлов.
+- Нет истории изменения оценок и обязательной причины изменения.
+- Нет доменных Flyway-миграций.
+- Нет единого JSON error handler по API-контракту.
+
+Архитектурный gate:
+- Оставлена одна конфигурация `com.iam.platform.config.PasswordConfig`.
+- Повторная загрузка ApplicationContext успешна.
+- В логах остаётся generated security password Spring Security: это временная
+  development-конфигурация, а не реализованный IAM login.
 
 3. CYBERSECURITY / QA
 
-Сделано:
-- Есть PasswordServiceTest с 5 тестами BCrypt.
-- Есть базовый IamApplicationTests, но он завершается ошибкой загрузки
-  Spring ApplicationContext.
+Тесты:
+- PasswordServiceTest содержит 5 unit-тестов BCrypt; они проходят.
+- IamApplicationTests содержит contextLoads и теперь проходит.
+- Всего обнаружено 6 тестовых сценариев: 5 BCrypt и 1 context test.
 
-Не сделано:
-- Не найден отдельный threat model.
-- Не найден отдельный security test plan.
-- Нет security/integration-тестов регистрации, login, JWT, refresh, logout,
-  MFA/TOTP, RBAC/ABAC, rate limiting и блокировки аккаунтов.
-- Нет негативных тестов QR: просроченный токен, повторное использование,
-  чужой урок, чужая группа, подмена токена и подтверждение за другого
-  студента.
-- Нет тестов запрета доступа к чужим оценкам и изменения оценки без права.
-- Нет тестов дедлайнов, late submission и запрещённых/слишком больших файлов.
-- Нет тестов неизменяемости audit log.
-- Нет проверки Flyway на чистой PostgreSQL и полного test-профиля.
-- Нет security gate по требованиям третьей недели.
-- Из-за ошибки ApplicationContext общий тестовый прогон не проходит.
+Последняя проверка:
+- Команда: mvn test -q
+- Результат: PASS
+- Успешно: 6 тестов
+- Ошибка: 0
+- ApplicationContext загружается.
+- Полный backend integration gate всё ещё не закрыт: REST/domain/auth
+  реализация отсутствует.
 
-4. FRONTEND DEVELOPER
+Не реализовано:
+- Нет отдельного threat model и security test plan.
+- Нет security/integration-тестов auth, JWT, refresh, logout, MFA/TOTP,
+  RBAC/ABAC, rate limiting и lockout.
+- Нет негативных QR-тестов: expired, reused, tampered, чужой урок, чужая
+  группа и подтверждение за другого студента.
+- Нет тестов доступа к чужим оценкам, изменения оценок без права, дедлайнов,
+  late submission, безопасной загрузки и immutable audit.
+- Нет проверки миграций на чистой PostgreSQL.
+- Нет CI security/build gate.
 
-Сделано:
-- Создан Thymeleaf frontend-каркас с auth-страницами, dashboard-страницами,
-  профилем, расписанием, заданиями, оценками, QR и admin UI.
-- Есть CSS responsive layout и JS API client.
-- Реализованы UI-состояния загрузки, пустых списков и API-ошибок в основных
-  экранах.
-- В текущей рабочей копии добавлены улучшения API-клиента, refresh token,
-  мобильная навигация, QR-декодирование камерой и teacher-шаблоны.
+4. FRONTEND
 
-Не завершено:
-- Frontend не может пройти полноценную интеграцию с /api/v1, поскольку
-  соответствующие backend REST-контроллеры ещё отсутствуют.
-- Нельзя подтвердить end-to-end login/register/MFA, QR attendance,
-  submissions, reviews и grades без работающего backend.
-- Нельзя подтвердить корректность серверных 401/403/409, сроков QR,
-  дедлайнов и прав доступа только по UI.
-- Нужна совместная интеграционная проверка всех экранов после реализации
-  backend API и DTO.
+Реализовано как UI-каркас:
+- Thymeleaf auth, student, teacher и admin страницы.
+- Responsive CSS и мобильная навигация.
+- JS API client с base path /api/v1, Bearer access token, подготовкой
+  refresh-token flow и обработкой 401/403/API errors.
+- QR camera helper через getUserMedia/jsQR и teacher QR UI.
+- UI-состояния loading, empty и error в основных экранах.
+- Страницы teacher для assignments, reviews, grades и syllabi добавлены.
 
-5. ОБЩИЕ БЛОКЕРЫ
+Не подтверждено:
+- Frontend не может пройти end-to-end интеграцию без backend controllers.
+- Login/register/MFA, QR attendance, submissions, reviews и grades не имеют
+  работающего серверного сценария.
+- Серверные 401/403/409, сроки QR, дедлайны и ownership нельзя подтвердить
+  только по UI.
 
-1) Исправить дублирование bean passwordConfig.
-2) Реализовать backend auth и security flow.
-3) Реализовать доменные entity, repositories, services, REST controllers и
-   Flyway migrations согласно docs/ARCHITECTURE.md и docs/API.md.
-4) Добавить security, integration и negative tests.
-5) Запустить mvn clean verify и устранить все ошибки.
-6) Добавить GitHub Actions workflow.
-7) После этого провести frontend end-to-end интеграцию с реальными /api/v1.
+5. ОБЩИЕ БЛОКЕРЫ И ПОРЯДОК РАБОТ
+
+1) Добавить identity/access entity, repositories, DTO, migrations и services.
+2) Реализовать register/login/JWT/refresh/logout и MFA/TOTP.
+3) Реализовать server-side RBAC/ABAC, rate limiting, lockout и audit.
+4) Реализовать academic и attendance API с одноразовой QR-проверкой.
+5) Реализовать submissions, reviews, grades, историю оценок и file validation.
+6) Добавить unit, integration, security и negative tests.
+7) Проверить Flyway на чистой PostgreSQL.
+8) После появления реальных DTO провести frontend end-to-end интеграцию.
 
 ИТОГ
 
-Проект находится на стадии каркаса. Подтверждён только инфраструктурный
-скелет, BCrypt и частичный frontend. Основной незавершённый объём — backend
-модули IAM/academic/attendance/audit/admin и security/QA-проверки. Frontend
-уже подготовлен как потребитель API, но его готовность нельзя считать
-полной до появления и тестирования серверных endpoints.
+Подтверждены: Spring Boot-каркас, базовая SecurityConfig, BCrypt, частичный
+Thymeleaf frontend, успешная загрузка ApplicationContext и CI workflow.
+Backend IAM/academic/attendance/audit/admin отсутствует. Все 6 текущих тестов
+проходят, но проект нельзя считать готовым к интеграции или production
+deployment до реализации REST/domain/security слоёв и их тестирования.

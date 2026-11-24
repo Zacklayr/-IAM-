@@ -4,7 +4,9 @@
 
 Проект — Java 17 / Spring Boot 3.4.5. Реализованы Spring Boot-каркас, BCrypt `PasswordService` с 5 unit-тестами, базовый `SecurityFilterChain`, Flyway technical baseline и Thymeleaf UI-каркас. REST API `/api/v1`, domain model, JWT, MFA, RBAC/ABAC, audit, academic backend и CI отсутствуют. Frontend вызывает будущие routes и не доказывает их существование.
 
-Известный блокер: два класса `PasswordConfig` объявляют один bean `passwordEncoder`; сначала устранить duplicate bean и проверить context.
+Архитектурный блокер duplicate `PasswordConfig` уже устранён; `mvn test`
+проходит. Следующий блокер — отсутствие domain/auth backend и реальных REST
+controllers.
 
 ## Общие правила для любого агента
 
