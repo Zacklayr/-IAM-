@@ -1,43 +1,40 @@
-# Development setup
+# Локальная разработка
 
-## Requirements
+## Требования
 
-- Java 17 or newer
-- Maven 3.9 or newer
-- Docker Desktop for PostgreSQL
+- JDK 17+
+- Maven 3.9+
+- Docker Desktop
 
-## Start PostgreSQL
+## Запуск PostgreSQL
 
 ```powershell
 docker compose up -d postgres
 ```
 
-The local database uses:
+Параметры по умолчанию находятся в `docker-compose.yml` и рассчитаны только на локальную разработку. Для другого окружения задайте `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`.
 
-- host: `localhost`
-- port: `5432`
-- database: `iam`
-- username: `iam`
-- password: `iam`
-
-For another environment, set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`.
-
-## Build and test
+## Сборка и запуск
 
 ```powershell
 mvn clean verify
-```
-
-## Start the application
-
-```powershell
 mvn spring-boot:run
 ```
 
-Health endpoint:
+Приложение слушает `${PORT:8080}`. Health: `/actuator/health`.
 
-```text
-http://localhost:8080/actuator/health
-```
+## Профили
 
+`application.yml` включает `local` по умолчанию. Local использует PostgreSQL и `ddl-auto: validate`; schema должна создаваться Flyway. Test использует H2, `create-drop` и отключённый Flyway.
 
+## Текущее ожидаемое поведение
+
+До исправления двух `PasswordConfig` контекстный `IamApplicationTests` падает на создании двух `passwordEncoder`. `PasswordServiceTest` изолирован и проверяет 5 сценариев BCrypt.
+
+## Правила изменений
+
+1. Сначала проверить `git diff` и сохранить чужие изменения.
+2. Не считать UI, dependency или Markdown реализацией backend.
+3. Для каждой entity добавлять versioned Flyway migration.
+4. Для каждой функции добавлять unit/integration/security tests.
+5. Перед merge запускать `mvn clean verify` и документировать результат.
