@@ -66,15 +66,17 @@
         document.addEventListener('DOMContentLoaded', async () => {
             if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
             const form = document.getElementById('create-lesson-form');
-            const alertDiv = document.getElementById('create-lesson-alert');
             const courseSelect = document.getElementById('lesson-course');
             const groupSelect = document.getElementById('lesson-group');
 
             async function loadOptions() {
                 try {
                     const [courses, groups] = await Promise.all([api.get('/courses'), api.get('/groups')]);
-                    courseSelect.innerHTML = '<option value="">Выберите предмет</option>' + courses.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
-                    groupSelect.innerHTML = '<option value="">Выберите группу</option>' + groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+                    if (!Array.isArray(courses) || !Array.isArray(groups)) {
+                        throw new Error('Сервер вернул некорректный список дисциплин или групп.');
+                    }
+                    courseSelect.innerHTML = '<option value="">Выберите предмет</option>' + courses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('');
+                    groupSelect.innerHTML = '<option value="">Выберите группу</option>' + groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join('');
                 } catch (err) {
                     showAlert('create-lesson-alert', err.message || 'Ошибка загрузки справочников', 'error');
                 }
@@ -82,17 +84,23 @@
 
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                if (!form.reportValidity()) return;
                 const btn = form.querySelector('button[type="submit"]');
                 const original = btn.textContent;
                 btn.disabled = true;
                 btn.textContent = 'Создание...';
 
                 try {
+                    const startsAt = new Date(document.getElementById('lesson-starts').value);
+                    const endsAt = new Date(document.getElementById('lesson-ends').value);
+                    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || startsAt >= endsAt) {
+                        throw new Error('Время окончания должно быть позже времени начала.');
+                    }
                     const payload = {
-                        courseId: parseInt(courseSelect.value),
-                        groupId: parseInt(groupSelect.value),
-                        startsAt: document.getElementById('lesson-starts').value,
-                        endsAt: document.getElementById('lesson-ends').value,
+                        courseId: Number(courseSelect.value),
+                        groupId: Number(groupSelect.value),
+                        startsAt: startsAt.toISOString(),
+                        endsAt: endsAt.toISOString(),
                         room: document.getElementById('lesson-room').value.trim()
                     };
                     const data = await api.post('/lessons', payload);

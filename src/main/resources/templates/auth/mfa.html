@@ -20,26 +20,55 @@
     <div class="auth-page">
         <div class="auth-card">
             <div class="auth-header">
-                <h1>Двухфакторная аутентификация</h1>
-                <p>Введите код из приложения аутентификации</p>
+                <h1 id="mfa-page-title">Двухфакторная аутентификация</h1>
+                <p id="mfa-page-description">Введите код из приложения аутентификации</p>
             </div>
 
             <div id="mfa-alert"></div>
 
-            <div class="mfa-info">
+            <section id="mfa-login-section">
+                <div class="mfa-info">
                 📱 Откройте приложение аутентификации (Google Authenticator, Authy и т.д.) и введите 6-значный код.
-            </div>
-
-            <form id="mfa-form" novalidate>
-                <div class="form-group">
-                    <label class="form-label" for="mfa-code">Код MFA</label>
-                    <input type="text" id="mfa-code" name="code" class="form-input" required maxlength="6" placeholder="123456" inputmode="numeric"/>
                 </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Подтвердить</button>
-            </form>
+
+                <form id="mfa-form" novalidate>
+                    <input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
+                    <div class="form-group">
+                        <label class="form-label" for="mfa-code">Код MFA</label>
+                        <input type="text" id="mfa-code" name="code" class="form-input" required minlength="6" maxlength="8" placeholder="123456" inputmode="numeric" autocomplete="one-time-code"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Подтвердить</button>
+                </form>
+            </section>
+
+            <section id="mfa-setup-section" class="hidden">
+                <div class="mfa-info">
+                    Подключите приложение-аутентификатор. Секрет и provisioning URI отображаются только в этом окне; не отправляйте их другим людям.
+                </div>
+                <button id="mfa-setup-start" type="button" class="btn btn-primary" style="width: 100%;">Начать настройку MFA</button>
+                <div id="mfa-setup-details" class="hidden">
+                    <div class="form-group">
+                        <label class="form-label" for="mfa-secret">Секрет для приложения-аутентификатора</label>
+                        <code id="mfa-secret" class="mfa-secret"></code>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="mfa-provisioning-uri">Provisioning URI</label>
+                        <textarea id="mfa-provisioning-uri" class="form-textarea" rows="3" readonly></textarea>
+                    </div>
+                    <form id="mfa-setup-form" novalidate>
+                        <input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
+                        <div class="form-group">
+                            <label class="form-label" for="mfa-setup-code">Код из приложения</label>
+                            <input type="text" id="mfa-setup-code" class="form-input" required minlength="6" maxlength="8" inputmode="numeric" autocomplete="one-time-code"/>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Подтвердить и включить MFA</button>
+                    </form>
+                </div>
+            </section>
 
             <div class="auth-footer">
-                <p><a th:href="@{/auth/login}">Вернуться к входу</a></p>
+                <p><a th:href="@{/profile}" id="mfa-profile-link" class="hidden">Вернуться в профиль</a></p>
+                <p><a th:href="@{/auth/login}" id="mfa-login-link">Вернуться ко входу</a></p>
             </div>
         </div>
     </div>

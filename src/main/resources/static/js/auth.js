@@ -2,8 +2,21 @@
 document.addEventListener('DOMContentLoaded', () => {
     const navToggle = document.getElementById('navbar-toggle');
     const navMenu = document.getElementById('navbar-menu');
-    navToggle?.addEventListener('click', () => navMenu?.classList.toggle('open'));
+    navToggle?.addEventListener('click', () => {
+        const isOpen = navMenu?.classList.toggle('open') || false;
+        navToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+    navMenu?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => {
+        navMenu.classList.remove('open');
+        navToggle?.setAttribute('aria-expanded', 'false');
+    }));
     document.querySelectorAll('.btn-logout, [data-logout]').forEach((button) => button.addEventListener('click', (event) => { event.preventDefault(); logout(); }));
+    const logoutWarning = sessionStorage.getItem('logoutWarning');
+    if (logoutWarning) {
+        sessionStorage.removeItem('logoutWarning');
+        showAlert('login-alert', `Вы вышли локально, но сервер не подтвердил завершение сессии: ${logoutWarning}`, 'warning');
+    }
+
     const loginForm = document.getElementById('login-form');
     const registerForm = document.getElementById('register-form');
     const mfaForm = document.getElementById('mfa-form');
@@ -30,12 +43,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await api.post('/auth/login', { username, password });
 
                 if (data.mfaRequired) {
-                    sessionStorage.setItem('mfa_challenge', data.challengeId || '');
-                    window.location.href = `/auth/mfa?challenge=${encodeURIComponent(data.challengeId || '')}&username=${encodeURIComponent(username)}`;
+                    sessionStorage.setItem('mfa_username', username);
+                    window.location.href = `/auth/mfa?username=${encodeURIComponent(username)}`;
                     return;
                 }
 
                 setAuthData(data.accessToken, data.refreshToken, data.user || { username });
+                sessionStorage.removeItem('mfa_username');
                 showToast('Вход выполнен успешно', 'success');
                 setTimeout(() => { window.location.href = '/dashboard'; }, 800);
             } catch (err) {
@@ -93,13 +107,13 @@ document.addEventListener('DOMContentLoaded', () => {
             clearAlert('mfa-alert');
 
             const code = document.getElementById('mfa-code').value.trim();
-            const challengeId = sessionStorage.getItem('mfa_challenge') || new URLSearchParams(window.location.search).get('challenge');
+            const username = sessionStorage.getItem('mfa_username') || new URLSearchParams(window.location.search).get('username');
 
             try {
-                if (!/^\d{6}$/.test(code) || !challengeId) throw new Error('Введите 6-значный код MFA.');
-                const data = await api.post('/auth/mfa/verify', { challengeId, code });
-                setAuthData(data.accessToken, data.refreshToken, data.user || {});
-                sessionStorage.removeItem('mfa_challenge');
+                if (!/^\d{6,8}$/.test(code) || !username) throw new Error('Введите код MFA длиной от 6 до 8 цифр.');
+                const data = await api.post('/auth/mfa/verify', { username, code });
+                setAuthData(data.accessToken, data.refreshToken, data.user || { username });
+                sessionStorage.removeItem('mfa_username');
                 showToast('MFA подтверждён. Добро пожаловать.', 'success');
                 setTimeout(() => { window.location.href = '/dashboard'; }, 800);
             } catch (err) {
@@ -107,6 +121,66 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.textContent = original;
                 showAlert('mfa-alert', err.message || 'Неверный код MFA', 'error');
                 showToast(err.message || 'Неверный код MFA', 'error');
+            }
+        });
+    }
+
+    const setupMode = new URLSearchParams(window.location.search).get('setup') === 'true';
+    const setupSection = document.getElementById('mfa-setup-section');
+    const loginSection = document.getElementById('mfa-login-section');
+    if (setupSection && loginSection && setupMode) {
+        if (!isAuthenticated()) {
+            window.location.href = '/auth/login';
+            return;
+        }
+
+        loginSection.classList.add('hidden');
+        setupSection.classList.remove('hidden');
+        document.getElementById('mfa-page-title').textContent = 'Настройка MFA';
+        document.getElementById('mfa-page-description').textContent = 'Подключите приложение-аутентификатор и подтвердите код.';
+        document.getElementById('mfa-login-link').classList.add('hidden');
+        document.getElementById('mfa-profile-link').classList.remove('hidden');
+
+        const setupButton = document.getElementById('mfa-setup-start');
+        const setupDetails = document.getElementById('mfa-setup-details');
+        setupButton.addEventListener('click', async () => {
+            setupButton.disabled = true;
+            clearAlert('mfa-alert');
+            try {
+                const setup = await api.post('/auth/mfa/setup');
+                if (!setup.secret || !setup.qrCodeUrl) {
+                    throw new Error('Сервер не вернул данные для настройки MFA.');
+                }
+                document.getElementById('mfa-secret').textContent = setup.secret;
+                document.getElementById('mfa-provisioning-uri').value = setup.qrCodeUrl;
+                setupDetails.classList.remove('hidden');
+            } catch (error) {
+                showAlert('mfa-alert', error.message || 'Не удалось начать настройку MFA.');
+            } finally {
+                setupButton.disabled = false;
+            }
+        });
+
+        const setupForm = document.getElementById('mfa-setup-form');
+        setupForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = setupForm.querySelector('button[type="submit"]');
+            const code = document.getElementById('mfa-setup-code').value.trim();
+            const username = getCurrentUser()?.username;
+            if (!username || !/^\d{6,8}$/.test(code)) {
+                showAlert('mfa-alert', 'Проверьте имя пользователя и код MFA длиной от 6 до 8 цифр.');
+                return;
+            }
+
+            button.disabled = true;
+            try {
+                await api.post('/auth/mfa/verify', { username, code });
+                showAlert('mfa-alert', 'MFA подтверждена. Настройка завершена.', 'success');
+                setTimeout(() => { window.location.href = '/profile'; }, 1000);
+            } catch (error) {
+                showAlert('mfa-alert', error.message || 'Не удалось подтвердить MFA.');
+            } finally {
+                button.disabled = false;
             }
         });
     }

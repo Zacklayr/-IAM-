@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${title} ?: 'Дашборд преподавателя'}">Дашборд преподавателя — IAM Platform</title>
+    <title th:text="${title}">Дашборд преподавателя — IAM Platform</title>
     <link th:href="@{/css/style.css}" rel="stylesheet"/>
     <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
     <script th:src="@{/js/api.js}" defer></script>
@@ -36,7 +36,7 @@
             <div class="container">
                 <div class="welcome-row">
                     <h1>Дашборд преподавателя</h1>
-                    <span class="user-badge" th:text="${#authentication.name} ?: 'Преподаватель'"></span>
+                    <span class="user-badge" th:text="${#authentication.name}">Преподаватель</span>
                 </div>
                 <p>Управляйте занятиями, силлабусами, заданиями, оценками и посещаемостью.</p>
             </div>
@@ -62,36 +62,36 @@
         </div>
 
         <div class="action-grid">
-            <div class="action-card" onclick="location.href='/teacher/lessons'">
+            <a class="action-card" href="/teacher/lessons">
                 <span class="action-icon">📅</span>
                 <h3>Занятия</h3>
                 <p>Создавайте и управляйте занятиями</p>
-            </div>
-            <div class="action-card" onclick="location.href='/teacher/qr'">
+            </a>
+            <a class="action-card" href="/teacher/qr">
                 <span class="action-icon">📱</span>
                 <h3>QR-код посещаемости</h3>
                 <p>Генерируйте QR-код для отметки студентов</p>
-            </div>
-            <div class="action-card" onclick="location.href='/teacher/syllabi'">
+            </a>
+            <a class="action-card" href="/teacher/syllabi">
                 <span class="action-icon">📖</span>
                 <h3>Силлабусы</h3>
                 <p>Создавайте и публикуйте силлабусы</p>
-            </div>
-            <div class="action-card" onclick="location.href='/teacher/assignments'">
+            </a>
+            <a class="action-card" href="/teacher/assignments">
                 <span class="action-icon">📝</span>
                 <h3>Задания</h3>
                 <p>Создавайте задания и отслеживайте сдачу</p>
-            </div>
-            <div class="action-card" onclick="location.href='/teacher/reviews'">
+            </a>
+            <a class="action-card" href="/teacher/reviews">
                 <span class="action-icon">✅</span>
                 <h3>Проверка работ</h3>
                 <p>Проверяйте отправленные студентами работы</p>
-            </div>
-            <div class="action-card" onclick="location.href='/teacher/grades'">
+            </a>
+            <a class="action-card" href="/teacher/grades">
                 <span class="action-icon">📊</span>
                 <h3>Оценки</h3>
                 <p>Выставляйте и корректируйте оценки</p>
-            </div>
+            </a>
         </div>
     </main>
 
@@ -102,10 +102,10 @@
             if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
             try {
                 const user = await api.get('/me');
-                document.getElementById('stat-lessons').textContent = user.lessonsCount || '0';
-                document.getElementById('stat-students').textContent = user.studentsCount || '0';
-                document.getElementById('stat-assignments').textContent = user.assignmentsCount || '0';
-                document.getElementById('stat-pending').textContent = user.pendingReviews || '0';
+                document.getElementById('stat-lessons').textContent = user.lessonsCount ?? '—';
+                document.getElementById('stat-students').textContent = user.studentsCount ?? '—';
+                document.getElementById('stat-assignments').textContent = user.assignmentsCount ?? '—';
+                document.getElementById('stat-pending').textContent = user.pendingReviews ?? '—';
             } catch (err) {
                 const container = document.getElementById('alert-container');
                 container.innerHTML = '<div class="alert alert-error">' + escapeHtml(err.message) + '</div>';

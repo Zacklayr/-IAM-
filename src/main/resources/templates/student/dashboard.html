@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${title} ?: 'Дашборд студента'}">Дашборд студента — IAM Platform</title>
+    <title th:text="${title}">Дашборд студента — IAM Platform</title>
     <link th:href="@{/css/style.css}" rel="stylesheet"/>
     <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
     <script th:src="@{/js/api.js}" defer></script>
@@ -37,7 +37,7 @@
             <div class="container">
                 <div class="welcome-row">
                     <h1>Дашборд студента</h1>
-                    <span class="user-badge" th:text="${#authentication.name} ?: 'Студент'"></span>
+                    <span class="user-badge" th:text="${#authentication.name}">Студент</span>
                 </div>
                 <p>Ваш личный кабинет: расписание, силлабусы, задания, оценки и QR-посещаемость.</p>
             </div>
@@ -63,26 +63,31 @@
         </div>
 
         <div class="action-grid">
-            <div class="action-card" onclick="location.href='/student/schedule'">
+            <a class="action-card" href="/student/schedule">
                 <span class="action-icon">📅</span>
                 <h3>Расписание</h3>
                 <p>Посмотрите свои занятия и аудитории</p>
-            </div>
-            <div class="action-card" onclick="location.href='/student/attendance'">
+            </a>
+            <a class="action-card" href="/student/attendance">
                 <span class="action-icon">📱</span>
                 <h3>QR-посещаемость</h3>
                 <p>Отсканируйте QR-код на занятии</p>
-            </div>
-            <div class="action-card" onclick="location.href='/student/assignments'">
+            </a>
+            <a class="action-card" href="/student/syllabi">
+                <span class="action-icon">📖</span>
+                <h3>Силлабусы</h3>
+                <p>Ознакомьтесь с программами ваших дисциплин</p>
+            </a>
+            <a class="action-card" href="/student/assignments">
                 <span class="action-icon">📝</span>
                 <h3>Задания</h3>
                 <p>Сдавайте работы и отслеживайте дедлайны</p>
-            </div>
-            <div class="action-card" onclick="location.href='/student/grades'">
+            </a>
+            <a class="action-card" href="/student/grades">
                 <span class="action-icon">📊</span>
                 <h3>Оценки</h3>
                 <p>Просматривайте свои оцены и прогресс</p>
-            </div>
+            </a>
         </div>
     </main>
 
@@ -96,10 +101,10 @@
             }
             try {
                 const user = await api.get('/me');
-                document.getElementById('stat-lessons').textContent = user.lessonsCount || '0';
-                document.getElementById('stat-attendance').textContent = user.attendanceRate ? user.attendanceRate + '%' : '—';
-                document.getElementById('stat-assignments').textContent = user.assignmentsCount || '0';
-                document.getElementById('stat-grades').textContent = user.averageGrade || '—';
+                document.getElementById('stat-lessons').textContent = user.lessonsCount ?? '—';
+                document.getElementById('stat-attendance').textContent = user.attendanceRate == null ? '—' : `${user.attendanceRate}%`;
+                document.getElementById('stat-assignments').textContent = user.assignmentsCount ?? '—';
+                document.getElementById('stat-grades').textContent = user.averageGrade ?? '—';
             } catch (err) {
                 const container = document.getElementById('alert-container');
                 container.innerHTML = '<div class="alert alert-error">' + escapeHtml(err.message) + '</div>';

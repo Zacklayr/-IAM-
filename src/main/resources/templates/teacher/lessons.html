@@ -68,12 +68,12 @@
                     <tr>
                         <td><strong>${escapeHtml(l.courseTitle || '—')}</strong></td>
                         <td>${escapeHtml(l.groupName || '—')}</td>
-                        <td>${formatDate(l.startsAt)}</td>
-                        <td>${formatDate(l.endsAt)}</td>
+                        <td>${escapeHtml(formatDate(l.startsAt))}</td>
+                        <td>${escapeHtml(formatDate(l.endsAt))}</td>
                         <td>${escapeHtml(l.room || '—')}</td>
-                        <td><span class="badge badge-info">${escapeHtml(l.status || 'Запланировано')}</span></td>
+                        <td><span class="badge badge-info">${escapeHtml(l.status || '—')}</span></td>
                         <td>
-                            <a th:href="@{/teacher/qr}" class="btn btn-sm btn-primary">QR-код</a>
+                            <a href="/teacher/qr?lesson=${encodeURIComponent(l.id)}" class="btn btn-sm btn-primary">QR-код</a>
                         </td>
                     </tr>
                 `).join('');

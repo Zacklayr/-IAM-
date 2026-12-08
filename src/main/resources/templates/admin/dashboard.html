@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${title} ?: 'Админ-панель'}">Админ-панель — IAM Platform</title>
+    <title th:text="${title}">Админ-панель — IAM Platform</title>
     <link th:href="@{/css/style.css}" rel="stylesheet"/>
     <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
     <script th:src="@{/js/api.js}" defer></script>
@@ -18,7 +18,7 @@
         .stat-card .stat-value { font-size: 2rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem; }
         .stat-card .stat-label { font-size: 0.875rem; color: var(--text-muted); }
         .action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
-        .action-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem; text-align: center; transition: var(--transition); cursor: pointer; }
+        .action-card { display: block; color: inherit; text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem; text-align: center; transition: var(--transition); cursor: pointer; }
         .action-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow); }
         .action-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
         .action-card h3 { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text); }
@@ -36,7 +36,7 @@
             <div class="container">
                 <div class="welcome-row">
                     <h1>Админ-панель</h1>
-                    <span class="user-badge" th:text="${#authentication.name} ?: 'Администратор'"></span>
+                    <span class="user-badge" th:text="${#authentication.name}">Администратор</span>
                 </div>
                 <p>Управление пользователями, ролями, политиками доступа и мониторингом системы.</p>
             </div>
@@ -53,7 +53,7 @@
             </div>
             <div class="stat-card">
                 <div class="stat-value" id="stat-active">—</div>
-                <div class="stat-label">Активных сессий</div>
+                <div class="stat-label">Активные сессии (API недоступен)</div>
             </div>
             <div class="stat-card">
                 <div class="stat-value" id="stat-audit">—</div>
@@ -62,26 +62,26 @@
         </div>
 
         <div class="action-grid">
-            <div class="action-card" onclick="location.href='/admin/users'">
+            <a class="action-card" href="/admin/users">
                 <span class="action-icon">👥</span>
                 <h3>Пользователи</h3>
                 <p>Управление учётными записями</p>
-            </div>
-            <div class="action-card" onclick="location.href='/admin/roles'">
+            </a>
+            <a class="action-card" href="/admin/roles">
                 <span class="action-icon">🔑</span>
                 <h3>Роли и права</h3>
                 <p>RBAC и ABAC политики</p>
-            </div>
-            <div class="action-card" onclick="location.href='/admin/audit'">
+            </a>
+            <a class="action-card" href="/admin/audit">
                 <span class="action-icon">📋</span>
                 <h3>Аудит</h3>
                 <p>Журнал безопасности и событий</p>
-            </div>
-            <div class="action-card" onclick="location.href='/dashboard'">
+            </a>
+            <a class="action-card" href="/dashboard">
                 <span class="action-icon">📊</span>
                 <h3>Общий дашборд</h3>
                 <p>Перейти на пользовательскую панель</p>
-            </div>
+            </a>
         </div>
     </main>
 
@@ -90,6 +90,23 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
+            const resources = [
+                { id: 'stat-users', label: 'пользователей', path: '/users' },
+                { id: 'stat-roles', label: 'ролей', path: '/roles' },
+                { id: 'stat-audit', label: 'событий аудита', path: '/audit' }
+            ];
+            const results = await Promise.allSettled(resources.map((resource) => api.get(resource.path)));
+            const errors = [];
+            results.forEach((result, index) => {
+                if (result.status === 'fulfilled' && Array.isArray(result.value)) {
+                    document.getElementById(resources[index].id).textContent = String(result.value.length);
+                } else {
+                    document.getElementById(resources[index].id).textContent = '—';
+                    errors.push(`${resources[index].label}: ${result.reason?.message || 'данные недоступны'}`);
+                }
+            });
+            document.getElementById('stat-active').textContent = '—';
+            if (errors.length) showAlert('alert-container', errors.join('; '), 'warning');
         });
     </script>
 </body>

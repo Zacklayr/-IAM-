@@ -55,7 +55,7 @@
                         <div id="qrcode"></div>
                     </div>
 
-                    <div id="qr-info" class="qr-info hidden">
+                    <div id="qr-info" class="qr-info hidden" aria-live="polite">
                         <p><strong>Токен:</strong> <span id="qr-token-display" style="font-family: monospace; word-break: break-all;"></span></p>
                         <p><strong>Истекает:</strong> <span id="qr-expires-display"></span></p>
                         <p><small>Студенты должны отсканировать этот код камерой своего устройства.</small></p>
@@ -84,14 +84,24 @@
             const qrExpiresDisplay = document.getElementById('qr-expires-display');
             const revokeBtn = document.getElementById('btn-revoke-qr');
             const newQrBtn = document.getElementById('btn-new-qr');
-            const alertDiv = document.getElementById('qr-page-alert');
-
             let currentQrSessionId = null;
+            const requestedLessonId = new URLSearchParams(window.location.search).get('lesson');
 
             async function loadLessons() {
                 try {
                     const lessons = await api.get('/lessons');
-                    lessonSelect.innerHTML = lessons.map(l => `<option value="${l.id}">${escapeHtml(l.courseTitle || l.title)} — ${formatDate(l.startsAt)}</option>`).join('');
+                    if (!Array.isArray(lessons) || lessons.length === 0) {
+                        lessonSelect.innerHTML = '<option value="">Нет доступных занятий</option>';
+                        lessonSelect.disabled = true;
+                        generateBtn.disabled = true;
+                        return;
+                    }
+                    lessonSelect.innerHTML = '<option value="">Выберите занятие</option>' + lessons.map((lesson) => `
+                        <option value="${escapeHtml(lesson.id)}">${escapeHtml(lesson.courseTitle || lesson.title || 'Занятие')} — ${escapeHtml(formatDate(lesson.startsAt))}</option>
+                    `).join('');
+                    if (requestedLessonId && lessons.some((lesson) => String(lesson.id) === requestedLessonId)) {
+                        lessonSelect.value = requestedLessonId;
+                    }
                 } catch (err) {
                     showAlert('qr-page-alert', err.message || 'Ошибка загрузки занятий', 'error');
                 }
@@ -103,15 +113,19 @@
                     showAlert('qr-page-alert', 'Выберите занятие', 'error');
                     return;
                 }
+                generateBtn.disabled = true;
                 try {
                     const data = await api.post('/lessons/' + lessonId + '/attendance-qr');
+                    const token = data.token || data.qrToken;
+                    if (!data.id || !token) throw new Error('Сервер не вернул идентификатор QR-сессии и токен.');
+                    if (typeof QRCode === 'undefined') throw new Error('Библиотека создания QR-кода не загрузилась.');
                     currentQrSessionId = data.id;
                     new QRCode(document.getElementById('qrcode'), {
-                        text: data.token || data.qrToken,
+                        text: token,
                         width: 280,
                         height: 280
                     });
-                    qrTokenDisplay.textContent = data.token || data.qrToken;
+                    qrTokenDisplay.textContent = token;
                     qrExpiresDisplay.textContent = formatDate(data.expiresAt);
                     qrDisplay.classList.remove('hidden');
                     qrInfo.classList.remove('hidden');
@@ -120,11 +134,14 @@
                     showAlert('qr-page-alert', 'QR-сессия создана. Студенты могут сканировать код.', 'success');
                 } catch (err) {
                     showAlert('qr-page-alert', err.message || 'Ошибка создания QR-кода', 'error');
+                } finally {
+                    generateBtn.disabled = false;
                 }
             });
 
             revokeBtn.addEventListener('click', async () => {
                 if (!currentQrSessionId) return;
+                revokeBtn.disabled = true;
                 try {
                     await api.post('/lessons/' + currentQrSessionId + '/attendance-qr/revoke');
                     qrDisplay.classList.add('hidden');
@@ -135,6 +152,8 @@
                     showAlert('qr-page-alert', 'QR-сессия отозвана.', 'success');
                 } catch (err) {
                     showAlert('qr-page-alert', err.message || 'Ошибка отзыва сессии', 'error');
+                } finally {
+                    revokeBtn.disabled = false;
                 }
             });
 

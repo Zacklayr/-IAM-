@@ -20,8 +20,6 @@
         .qr-result.warning { background: #fffbeb; border: 1px solid #fef3c7; color: #854d0e; }
         .btn-camera { width: 100%; padding: 1rem; font-size: 1rem; margin-top: 1rem; }
         .camera-hint { margin-top: 0.75rem; font-size: 0.875rem; color: var(--text-muted); }
-        .manual-entry { margin-top: 1.5rem; text-align: left; border-top: 1px solid var(--border); padding-top: 1rem; }
-        .manual-entry .form-group { margin-bottom: 0.75rem; }
     </style>
 </head>
 <body>
@@ -56,18 +54,7 @@
                     <button id="btn-start-scan" class="btn btn-primary btn-camera">Включить камеру</button>
                     <button id="btn-stop-scan" class="btn btn-outline btn-camera hidden">Остановить сканирование</button>
 
-                    <div class="manual-entry">
-                        <h3 style="margin-bottom: 0.75rem; font-size: 0.95rem;">Или ввести токен вручную</h3>
-                        <form id="manual-token-form" novalidate>
-                            <div class="form-group">
-                                <label class="form-label" for="manual-token">Токен посещаемости</label>
-                                <input type="text" id="manual-token" class="form-input" placeholder="Введите токен из QR-кода"/>
-                            </div>
-                            <button type="submit" class="btn btn-secondary" style="width: 100%;">Подтвердить посещаемость</button>
-                        </form>
-                    </div>
-
-                    <div id="qr-result" class="qr-result"></div>
+                    <div id="qr-result" class="qr-result" role="status" aria-live="polite"></div>
                 </div>
             </div>
         </div>
@@ -76,7 +63,6 @@
     <div th:replace="common/footer :: footer"></div>
 
     <script th:src="@{/js/qr-scanner.js}" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
@@ -84,9 +70,9 @@
             const stopBtn = document.getElementById('btn-stop-scan');
             const video = document.getElementById('qr-video');
             const resultDiv = document.getElementById('qr-result');
-            const alertDiv = document.getElementById('qr-alert');
             let scanner = null;
             let scanning = false;
+            let submitting = false;
 
             function showResult(msg, type) {
                 resultDiv.className = 'qr-result ' + (type === 'success' ? 'success' : type === 'error' ? 'error' : 'warning');
@@ -96,28 +82,36 @@
             }
 
             async function processToken(token) {
-                if (!token || !scanning) return;
+                if (!token || submitting) return;
+                submitting = true;
                 scanning = false;
+                scanner?.stop();
+                scanner = null;
                 startBtn.classList.remove('hidden');
                 stopBtn.classList.add('hidden');
                 try {
-                    const data = await api.post('/attendance/confirm', { token });
-                    showResult('✅ ' + (data.message || 'Посещаемость подтверждена сервером'), 'success');
+                    const data = await api.post('/attendance/scan', { token });
+                    showResult('✅ ' + (data?.message || 'Посещаемость подтверждена сервером'), 'success');
                 } catch (err) {
                     showResult('❌ ' + err.message, 'error');
-                    scanning = true;
-                    startBtn.classList.add('hidden');
-                    stopBtn.classList.remove('hidden');
+                } finally {
+                    submitting = false;
                 }
             }
 
             startBtn.addEventListener('click', async () => {
                 try {
-                    scanner = await IAM_QrScanner.start(video, processToken);
+                    scanner = await IAM_QrScanner.start(video, processToken, (error) => {
+                        scanning = false;
+                        scanner = null;
+                        startBtn.classList.remove('hidden');
+                        stopBtn.classList.add('hidden');
+                        showAlert('qr-alert', 'Ошибка сканирования: ' + error.message, 'error');
+                    });
                     scanning = true;
                     startBtn.classList.add('hidden');
                     stopBtn.classList.remove('hidden');
-                    showResult('', 'info');
+                    resultDiv.style.display = 'none';
                 } catch (err) {
                     showAlert('qr-alert', 'Не удалось получить доступ к камере: ' + err.message, 'error');
                 }
@@ -129,14 +123,6 @@
                 startBtn.classList.remove('hidden');
                 stopBtn.classList.add('hidden');
                 resultDiv.style.display = 'none';
-            });
-
-            const manualForm = document.getElementById('manual-token-form');
-            manualForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const token = document.getElementById('manual-token').value.trim();
-                if (!token) return;
-                await processToken(token);
             });
         });
     </script>

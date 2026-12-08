@@ -27,6 +27,7 @@
             <div id="login-alert"></div>
 
             <form id="login-form" novalidate>
+                <input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
                 <div class="form-group">
                     <label class="form-label" for="username">Имя пользователя</label>
                     <input type="text" id="username" name="username" class="form-input" required autocomplete="username" placeholder="ivanov"/>

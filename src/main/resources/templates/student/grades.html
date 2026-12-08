@@ -35,11 +35,10 @@
                                 <th>Оценка</th>
                                 <th>Преподаватель</th>
                                 <th>Обновлено</th>
-                                <th>История изменений</th>
                             </tr>
                         </thead>
                         <tbody id="grades-body">
-                            <tr><td colspan="5" style="text-align:center; color: var(--text-muted);">Загрузка оценок...</td></tr>
+                            <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Загрузка оценок...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -58,16 +57,15 @@
             try {
                 const grades = await api.get('/me/grades');
                 if (!grades || grades.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted);">Оценок пока нет.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Оценок пока нет.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = grades.map(g => `
                     <tr>
                         <td><strong>${escapeHtml(g.courseTitle || '—')}</strong></td>
-                        <td><span class="badge badge-success" style="font-size: 1.1rem;">${g.value}</span></td>
+                        <td><span class="badge badge-success" style="font-size: 1.1rem;">${escapeHtml(g.value ?? '—')}</span></td>
                         <td>${escapeHtml(g.teacherName || '—')}</td>
-                        <td>${formatDate(g.updatedAt)}</td>
-                        <td><a th:href="@{/grades/{id}/history(id=${g.id})}" class="btn btn-sm btn-outline">История</a></td>
+                        <td>${escapeHtml(formatDate(g.updatedAt))}</td>
                     </tr>
                 `).join('');
             } catch (err) {

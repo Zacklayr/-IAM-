@@ -64,11 +64,14 @@
 3. SECURITY / QA
 
 Есть unit-тесты security service layer и документы threat model/test plan.
-Последний полный `mvn clean verify`: 69 тестов, 0 failures, 6 errors. Все 6
-ошибок происходят из-за невозможности создать ApplicationContext: отсутствует
-bean `AuthService` (один context test и пять зависящих от него refresh-token
-tests). Отдельный `AuditControllerSecurityTest` проходит: 2 теста,
-0 failures/errors.
+Последний полный `mvn clean verify` на ветке `feature/frontend-implementation`:
+72 теста, 0 failures, 6 errors. Все 6 ошибок происходят из-за невозможности
+создать ApplicationContext: отсутствует bean `AuthService` (context test и
+пять зависящих от него refresh-token tests). Ошибка находится в существующем
+backend-блокере, а не во frontend-изменениях.
+Targeted `WebControllerRoutingTest` и `AuditControllerSecurityTest` проходят:
+5 тестов, 0 failures/errors. Проверка синтаксиса всех static JS-файлов и 20
+inline scripts в Thymeleaf-шаблонах также проходит.
 
 Не доказано: MockMvc для auth API, clean PostgreSQL/Flyway integration,
 сквозные negative security tests и frontend E2E. Повторный полный Maven gate
@@ -76,9 +79,20 @@ tests). Отдельный `AuditControllerSecurityTest` проходит: 2 т�
 
 4. FRONTEND
 
-Есть Thymeleaf-экраны и JS/UI каркас. Сквозная интеграция login/register/MFA,
-QR attendance, assignments, reviews и grades не подтверждена реальными API и
-E2E-тестами.
+В ветке `feature/frontend-implementation` обновлены auth/MFA UI и API-клиент,
+role-aware маршрутизация и навигация, страницы пользователя/преподавателя/
+администратора, QR-сканирование камерой, формы заданий, силлабусов и проверки
+работ. Клиент использует фактический `/api` prefix для имеющихся backend
+mapping-ов; существующие пользовательские/ролевые/audit API подключены к UI.
+`docs/API.md` отделяет работающие mapping-и от frontend-целевых контрактов.
+`git diff --check`, JS syntax checks и targeted Java tests проходят.
+
+Не подтверждены E2E и интеграция с backend: `/me`, академические API
+(занятия/посещаемость/силлабусы/задания/работы/оценки) и создание QR на backend
+отсутствуют; общие ограничения auth/security из раздела 2 остаются. В UI нет
+моковых данных для отсутствующих endpoints: ошибки сервера остаются видимыми.
+Работы в этой ветке не закоммичены и не отправлялись в remote; коммит от имени
+другого аккаунта не создавался.
 
 5. ПРИОРИТЕТЫ ДАЛЬНЕЙШИХ РАБОТ
 
@@ -90,7 +104,8 @@ E2E-тестами.
 4) Security/QA: добавить context, MockMvc, PostgreSQL/Flyway и negative tests.
    Docker CLI в текущей среде отсутствует, поэтому clean PostgreSQL gate здесь
    выполнить нельзя.
-5) Frontend: сверить payloads/routes с утверждённым API и пройти E2E.
+5) Frontend + Backend: после реализации целевых API сверить payloads/routes и
+   пройти E2E для login/MFA, QR attendance, assignments, reviews и grades.
 6) Team Lead: провести повторный review и release acceptance только после
    успешного `mvn clean verify`, чистой миграции PostgreSQL и закрытия E2E gates.
 

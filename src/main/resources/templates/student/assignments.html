@@ -63,10 +63,10 @@
                                     <p style="margin-top: 0.5rem; font-size: 0.9rem;">${escapeHtml(a.description || '')}</p>
                                 </div>
                                 <div style="text-align: right;">
-                                    <span class="badge ${overdue ? 'badge-danger' : 'badge-info'}">${overdue ? 'Просрочено' : formatDate(a.dueAt)}</span>
+                                    <span class="badge ${overdue ? 'badge-danger' : 'badge-info'}">${overdue ? 'Просрочено' : escapeHtml(formatDate(a.dueAt))}</span>
                                     <br/>
                                     <br/>
-                                    <a th:href="@{/student/assignment/{id}(id=${a.id})}" class="btn btn-primary btn-sm">Открыть задание</a>
+                                    <a href="/student/assignment/${encodeURIComponent(a.id)}" class="btn btn-primary btn-sm">Открыть задание</a>
                                 </div>
                             </div>
                         </div>

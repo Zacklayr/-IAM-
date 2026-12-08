@@ -31,6 +31,11 @@
 authentication filter отсутствует. Поэтому даже после добавления сервиса
 нужно отдельно подключить эти mappings к API security chain.
 
+Текущий frontend-клиент использует `/api`, чтобы обращаться к уже объявленным
+mapping-ам. `/api/v1` остается целевым, но еще не подключенным префиксом.
+Изменяющие запросы передают CSRF-токен из `XSRF-TOKEN` cookie или Thymeleaf
+hidden field.
+
 ## Ещё не реализовано
 
 `GET /me`; user create/update/delete и role-permission update APIs; lessons,
@@ -48,9 +53,25 @@ attendance QR scan, syllabi, assignments, submissions, reviews и grades API.
 - QR scan проверяет подпись, срок, занятие, группу, пользователя и повтор.
 - Frontend сообщает об успехе только после успешного ответа backend.
 
-Целевые academic routes: `GET/POST /lessons`, `POST /attendance/scan`,
-`GET/POST/PATCH /syllabi`, `GET/POST/PATCH /assignments`,
-`GET/POST /assignments/{id}/submissions`, reviews и grades.
+Целевые, но еще не реализованные frontend routes:
+
+- `GET/PATCH /me`, `GET /me/grades`.
+- `GET/POST /courses`, `GET /groups`.
+- `GET/POST /lessons`, `POST /attendance/scan`.
+- `POST /lessons/{id}/attendance-qr` и `POST /lessons/{id}/attendance-qr/revoke`.
+- `GET/POST /syllabi`, `PATCH /syllabi/{id}`.
+- `GET/POST /assignments`, `GET/POST /assignments/{id}/submissions`.
+- `GET /submissions?status=SUBMITTED`, `POST /submissions/{id}/reviews`.
+- `GET /grades`.
+
+Эти пути описывают потребности UI, а не работающие серверные endpoint-ы.
+Формы создания задания и отправки работы используют `multipart/form-data`
+с полями `file` (необязательно), текстом и метаданными; максимальный размер
+файла в UI ограничен 10 МБ. Создание/изменение силлабуса и проверка работы
+используют JSON.
+Форма проверки отправляет `score`, `feedback` и `status`; backend должен
+проверять полномочия преподавателя, дисциплину, группу, дедлайн и допустимый
+диапазон оценки.
 
 ## Фактический JSON ошибки
 
@@ -63,3 +84,7 @@ attendance QR scan, syllabi, assignments, submissions, reviews и grades API.
 В коде есть два разных enum `Role`: университетский каталог и security policy
 используют разные значения. До интеграции защищённых маршрутов нужно
 зафиксировать единый каталог и явное соответствие ролей permissions/scopes.
+Дополнительно, текущий доменный `Role` не содержит `STUDENT`, хотя UI и
+security enum предусматривают студенческий интерфейс. `AuditController`
+разрешает `ROLE_SYSTEM_ADMIN` и `ROLE_AUDITOR`, но не `ROLE_SECURITY_ADMIN`,
+несмотря на целевое требование bible.

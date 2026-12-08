@@ -1,1 +1,100 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Проверка работ — IAM Platform</title><link th:href="@{/css/style.css}" rel="stylesheet"><link th:href="@{/css/responsive.css}" rel="stylesheet"><script th:src="@{/js/api.js}" defer></script><script th:src="@{/js/auth.js}" defer></script></head><body><div th:replace="common/nav :: nav"></div><main class="container"><div class="page-header"><h1>Проверка работ</h1><a class="btn btn-outline" th:href="@{/teacher/dashboard}">Назад</a></div><div id="page-alert"></div><section class="card"><div class="card-body"><div id="items" class="grid"><div class="empty-state">Загрузка…</div></div></div></section></main><div th:replace="common/footer :: footer"></div><script>document.addEventListener('DOMContentLoaded',async()=>{if(!isAuthenticated()){location.href='/auth/login';return}try{const items=await api.get('/submissions?status=SUBMITTED');document.getElementById('items').innerHTML=items?.length?items.map(x=>`<article class="card"><div class="card-body"><h3>${escapeHtml(x.assignmentTitle||'Работа')}</h3><p>${escapeHtml(x.studentName||'Студент')}</p><p class="form-hint">Отправлено: ${formatDate(x.submittedAt)}</p><a class="btn btn-primary btn-sm" href="/teacher/reviews/${encodeURIComponent(x.id)}">Открыть</a></div></article>`).join(''):'<div class="empty-state"><h3>Новых работ нет</h3><p>Все отправленные работы проверены.</p></div>'}catch(e){showAlert('page-alert',e.message)}}});</script></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Проверка работ — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+    <main class="container">
+        <div class="page-header">
+            <h1>Проверка работ</h1>
+            <a class="btn btn-outline" th:href="@{/teacher/dashboard}">Назад</a>
+        </div>
+        <div id="page-alert"></div>
+        <section id="items" class="grid" aria-live="polite">
+            <div class="empty-state"><h2>Загрузка работ…</h2></div>
+        </section>
+    </main>
+    <div th:replace="common/footer :: footer"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                window.location.href = '/auth/login';
+                return;
+            }
+
+            const list = document.getElementById('items');
+            async function loadSubmissions() {
+                const submissions = await api.get('/submissions?status=SUBMITTED');
+                if (!Array.isArray(submissions) || submissions.length === 0) {
+                    list.innerHTML = '<div class="empty-state"><h2>Новых работ нет</h2><p>Отправленные работы появятся после подключения API.</p></div>';
+                    return;
+                }
+                list.innerHTML = submissions.map((submission) => `
+                    <article class="card">
+                        <div class="card-body">
+                            <h2>${escapeHtml(submission.assignmentTitle || 'Работа')}</h2>
+                            <p>Студент: ${escapeHtml(submission.studentName || '—')}</p>
+                            <p class="form-hint">Отправлено: ${escapeHtml(formatDate(submission.submittedAt))}</p>
+                            <div class="submission-content">${escapeHtml(submission.content || 'Текстовый ответ не приложен.')}</div>
+                            <form class="review-form" data-submission-id="${escapeHtml(submission.id)}">
+                                <div class="form-group">
+                                    <label class="form-label" for="score-${encodeURIComponent(submission.id)}">Балл (максимум ${escapeHtml(submission.maxScore ?? '—')})</label>
+                                    <input id="score-${encodeURIComponent(submission.id)}" class="form-input" name="score" type="number" min="0" max="${escapeHtml(submission.maxScore ?? '')}" step="0.1" required/>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="feedback-${encodeURIComponent(submission.id)}">Комментарий студенту</label>
+                                    <textarea id="feedback-${encodeURIComponent(submission.id)}" class="form-textarea" name="feedback" rows="3" required></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="review-status-${encodeURIComponent(submission.id)}">Результат проверки</label>
+                                    <select id="review-status-${encodeURIComponent(submission.id)}" class="form-select" name="status" required>
+                                        <option value="REVIEWED">Проверено</option>
+                                        <option value="REVISION_REQUIRED">Вернуть на доработку</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Сохранить проверку</button>
+                            </form>
+                        </div>
+                    </article>
+                `).join('');
+            }
+
+            try {
+                await loadSubmissions();
+            } catch (error) {
+                list.replaceChildren();
+                showAlert('page-alert', error.message || 'Не удалось загрузить отправленные работы.');
+            }
+
+            list.addEventListener('submit', async (event) => {
+                const form = event.target.closest('.review-form');
+                if (!form) return;
+                event.preventDefault();
+                if (!form.reportValidity()) return;
+                const button = form.querySelector('button[type="submit"]');
+                button.disabled = true;
+                try {
+                    await api.post(`/submissions/${encodeURIComponent(form.dataset.submissionId)}/reviews`, {
+                        score: Number(form.elements.score.value),
+                        feedback: form.elements.feedback.value.trim(),
+                        status: form.elements.status.value
+                    });
+                    showAlert('page-alert', 'Проверка сохранена.', 'success');
+                    await loadSubmissions();
+                } catch (error) {
+                    button.disabled = false;
+                    showAlert('page-alert', error.message || 'Не удалось сохранить проверку.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,1 +1,163 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Силлабусы — IAM Platform</title><link th:href="@{/css/style.css}" rel="stylesheet"><link th:href="@{/css/responsive.css}" rel="stylesheet"><script th:src="@{/js/api.js}" defer></script><script th:src="@{/js/auth.js}" defer></script></head><body><div th:replace="common/nav :: nav"></div><main class="container"><div class="page-header"><h1>Силлабусы</h1><a class="btn btn-outline" th:href="@{/teacher/dashboard}">Назад</a></div><div id="page-alert"></div><section class="card"><div class="card-body"><div id="items" class="grid"><div class="empty-state">Загрузка…</div></div></div></section></main><div th:replace="common/footer :: footer"></div><script>document.addEventListener('DOMContentLoaded',async()=>{if(!isAuthenticated()){location.href='/auth/login';return}try{const items=await api.get('/syllabi');const root=document.getElementById('items');root.innerHTML=items?.length?items.map(x=>`<article class="card"><div class="card-body"><h3>${escapeHtml(x.title||'Без названия')}</h3><p class="form-hint">${escapeHtml(x.status||'Черновик')}</p></div></article>`).join(''):'<div class="empty-state"><h3>Силлабусов пока нет</h3><p>Создайте первый силлабус после выбора курса.</p></div>'}catch(e){showAlert('page-alert',e.message)}}});</script></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Силлабусы — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+    <main class="container">
+        <div class="page-header">
+            <h1>Силлабусы</h1>
+            <a class="btn btn-outline" th:href="@{/teacher/dashboard}">Назад</a>
+        </div>
+        <div id="page-alert"></div>
+
+        <section class="card role-create-card">
+            <div class="card-header">
+                <h2 id="syllabus-form-title">Создать силлабус</h2>
+                <button id="cancel-syllabus-edit" class="btn btn-outline btn-sm hidden" type="button">Отменить редактирование</button>
+            </div>
+            <div class="card-body">
+                <form id="syllabus-form">
+                    <div class="form-group">
+                        <label class="form-label" for="syllabus-title">Название дисциплины</label>
+                        <input id="syllabus-title" class="form-input" required maxlength="200"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="syllabus-course-id">ID дисциплины</label>
+                        <input id="syllabus-course-id" class="form-input" type="number" min="1" step="1" required/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="syllabus-description">Описание и цели курса</label>
+                        <textarea id="syllabus-description" class="form-textarea" rows="4" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="syllabus-topics">Темы и расписание</label>
+                        <textarea id="syllabus-topics" class="form-textarea" rows="4"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="syllabus-assessment">Критерии оценивания и правила сдачи</label>
+                        <textarea id="syllabus-assessment" class="form-textarea" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="syllabus-literature">Список литературы</label>
+                        <textarea id="syllabus-literature" class="form-textarea" rows="3"></textarea>
+                    </div>
+                    <p class="form-hint">Сервер должен проверить, что преподаватель назначен на эту дисциплину.</p>
+                    <button id="save-syllabus" type="submit" class="btn btn-primary">Создать силлабус</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="items" class="grid" aria-live="polite">
+            <div class="empty-state"><h2>Загрузка силлабусов…</h2></div>
+        </section>
+    </main>
+    <div th:replace="common/footer :: footer"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                window.location.href = '/auth/login';
+                return;
+            }
+
+            const list = document.getElementById('items');
+            const form = document.getElementById('syllabus-form');
+            const cancelButton = document.getElementById('cancel-syllabus-edit');
+            let syllabi = [];
+            let editingId = null;
+
+            function resetForm() {
+                editingId = null;
+                form.reset();
+                document.getElementById('syllabus-form-title').textContent = 'Создать силлабус';
+                document.getElementById('save-syllabus').textContent = 'Создать силлабус';
+                cancelButton.classList.add('hidden');
+            }
+
+            async function loadSyllabi() {
+                const result = await api.get('/syllabi');
+                syllabi = Array.isArray(result) ? result : [];
+                if (!syllabi.length) {
+                    list.innerHTML = '<div class="empty-state"><h2>Силлабусов пока нет</h2><p>Создайте первый силлабус для назначенной дисциплины.</p></div>';
+                    return;
+                }
+                list.innerHTML = syllabi.map((syllabus) => `
+                    <article class="card">
+                        <div class="card-body">
+                            <h2>${escapeHtml(syllabus.title || 'Силлабус')}</h2>
+                            <p>${escapeHtml(syllabus.courseTitle || 'Дисциплина')}</p>
+                            <p class="form-hint">${escapeHtml(syllabus.status || '—')}</p>
+                            <p>${escapeHtml(syllabus.description || '')}</p>
+                            <button class="btn btn-outline btn-sm" type="button" data-edit-syllabus="${escapeHtml(syllabus.id)}">Редактировать</button>
+                        </div>
+                    </article>
+                `).join('');
+            }
+
+            try {
+                await loadSyllabi();
+            } catch (error) {
+                list.replaceChildren();
+                showAlert('page-alert', error.message || 'Не удалось загрузить силлабусы.');
+            }
+
+            list.addEventListener('click', (event) => {
+                const button = event.target.closest('[data-edit-syllabus]');
+                if (!button) return;
+                const syllabus = syllabi.find((item) => String(item.id) === button.dataset.editSyllabus);
+                if (!syllabus) return;
+                editingId = syllabus.id;
+                document.getElementById('syllabus-title').value = syllabus.title || '';
+                document.getElementById('syllabus-course-id').value = syllabus.courseId || '';
+                document.getElementById('syllabus-description').value = syllabus.description || '';
+                document.getElementById('syllabus-topics').value = syllabus.topics || '';
+                document.getElementById('syllabus-assessment').value = syllabus.assessmentCriteria || '';
+                document.getElementById('syllabus-literature').value = syllabus.literature || '';
+                document.getElementById('syllabus-form-title').textContent = 'Редактировать силлабус';
+                document.getElementById('save-syllabus').textContent = 'Сохранить изменения';
+                cancelButton.classList.remove('hidden');
+                form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
+            cancelButton.addEventListener('click', resetForm);
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                if (!form.reportValidity()) return;
+                const button = document.getElementById('save-syllabus');
+                button.disabled = true;
+                try {
+                    const payload = {
+                        title: document.getElementById('syllabus-title').value.trim(),
+                        courseId: Number(document.getElementById('syllabus-course-id').value),
+                        description: document.getElementById('syllabus-description').value.trim(),
+                        topics: document.getElementById('syllabus-topics').value.trim(),
+                        assessmentCriteria: document.getElementById('syllabus-assessment').value.trim(),
+                        literature: document.getElementById('syllabus-literature').value.trim()
+                    };
+                    const endpoint = editingId == null ? '/syllabi' : `/syllabi/${encodeURIComponent(editingId)}`;
+                    if (editingId == null) {
+                        await api.post(endpoint, payload);
+                    } else {
+                        await api.patch(endpoint, payload);
+                    }
+                    resetForm();
+                    showAlert('page-alert', 'Силлабус сохранён.', 'success');
+                    await loadSyllabi();
+                } catch (error) {
+                    showAlert('page-alert', error.message || 'Не удалось сохранить силлабус.');
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

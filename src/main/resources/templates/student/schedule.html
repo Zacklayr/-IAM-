@@ -74,14 +74,14 @@
                 tbody.innerHTML = lessons.map(l => `
                     <tr>
                         <td><strong>${escapeHtml(l.courseTitle || l.title || '—')}</strong></td>
-                        <td><span class="badge badge-info">${escapeHtml(l.type || 'Лекция')}</span></td>
+                        <td><span class="badge badge-info">${escapeHtml(l.type || '—')}</span></td>
                         <td>${escapeHtml(l.teacherName || '—')}</td>
                         <td>${escapeHtml(l.groupName || '—')}</td>
                         <td>${escapeHtml(l.room || '—')}</td>
-                        <td>${formatDate(l.startsAt)}</td>
-                        <td>${formatDate(l.endsAt)}</td>
+                        <td>${escapeHtml(formatDate(l.startsAt))}</td>
+                        <td>${escapeHtml(formatDate(l.endsAt))}</td>
                         <td>
-                            ${l.qrRequired ? '<button class="btn btn-sm btn-primary" onclick="location.href=\'/student/attendance?lesson=' + l.id + '\'">Отметиться</button>' : ''}
+                            ${l.qrRequired ? `<a class="btn btn-sm btn-primary" href="/student/attendance?lesson=${encodeURIComponent(l.id)}">Отметиться</a>` : ''}
                         </td>
                     </tr>
                 `).join('');

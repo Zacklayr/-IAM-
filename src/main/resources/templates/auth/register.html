@@ -28,6 +28,7 @@
             <div id="register-alert"></div>
 
             <form id="register-form" novalidate>
+                <input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="reg-first-name">Имя</label>

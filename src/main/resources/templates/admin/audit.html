@@ -56,16 +56,16 @@
             const alertDiv = document.getElementById('audit-alert');
 
             try {
-                const events = await api.get('/audit-events');
+                const events = await api.get('/audit');
                 if (!events || events.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted);">Событий аудита не найдено.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = events.map(e => `
                     <tr>
-                        <td>${formatDate(e.occurredAt)}</td>
-                        <td>${escapeHtml(e.username || '—')}</td>
-                        <td><span class="badge badge-secondary">${escapeHtml(e.eventType || '—')}</span></td>
+                        <td>${escapeHtml(formatDate(e.createdAt))}</td>
+                        <td>${escapeHtml(e.actorUsername || '—')}</td>
+                        <td><span class="badge badge-secondary">${escapeHtml(e.action || '—')}</span></td>
                         <td>${escapeHtml(e.ipAddress || '—')}</td>
                         <td>${escapeHtml(e.details || '—')}</td>
                     </tr>

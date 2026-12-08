@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Силлабусы — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>Силлабусы дисциплин</h1>
+            <a th:href="@{/student/dashboard}" class="btn btn-outline">Назад к дашборду</a>
+        </div>
+        <div id="syllabi-alert"></div>
+        <section id="syllabi-list" class="grid" aria-live="polite">
+            <div class="empty-state"><h2>Загрузка силлабусов…</h2></div>
+        </section>
+    </main>
+
+    <div th:replace="common/footer :: footer"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                window.location.href = '/auth/login';
+                return;
+            }
+
+            const list = document.getElementById('syllabi-list');
+            try {
+                const syllabi = await api.get('/syllabi');
+                if (!Array.isArray(syllabi) || syllabi.length === 0) {
+                    list.innerHTML = '<div class="empty-state"><h2>Силлабусы не найдены</h2><p>Для ваших дисциплин пока нет опубликованных силлабусов.</p></div>';
+                    return;
+                }
+                list.innerHTML = syllabi.map((syllabus) => `
+                    <article class="card">
+                        <div class="card-body">
+                            <h2>${escapeHtml(syllabus.title || 'Силлабус')}</h2>
+                            <p>${escapeHtml(syllabus.courseTitle || 'Дисциплина')}</p>
+                            <p class="form-hint">${escapeHtml(syllabus.description || '')}</p>
+                        </div>
+                    </article>
+                `).join('');
+            } catch (error) {
+                list.replaceChildren();
+                showAlert('syllabi-alert', error.message || 'Не удалось загрузить силлабусы.');
+            }
+        });
+    </script>
+</body>
+</html>

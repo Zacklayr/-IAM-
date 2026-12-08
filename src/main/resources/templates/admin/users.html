@@ -36,11 +36,12 @@
                                 <th>Статус</th>
                                 <th>MFA</th>
                                 <th>Создан</th>
+                                <th>Роли</th>
                                 <th>Действия</th>
                             </tr>
                         </thead>
                         <tbody id="users-body">
-                            <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Загрузка пользователей...</td></tr>
+                            <tr><td colspan="7" style="text-align:center; color: var(--text-muted);">Загрузка пользователей...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -48,29 +49,56 @@
         </div>
     </main>
 
+    <dialog id="user-roles-dialog" class="modal-dialog" aria-labelledby="user-roles-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="user-roles-title">Роли пользователя</h2>
+                <button id="close-user-roles" type="button" class="btn btn-outline btn-sm" aria-label="Закрыть">Закрыть</button>
+            </div>
+            <p id="user-roles-username" class="form-hint"></p>
+            <div id="user-roles-alert"></div>
+            <div id="user-roles-list" class="role-list" aria-live="polite"></div>
+            <form id="assign-role-form" class="assign-role-form">
+                <div class="form-group">
+                    <label class="form-label" for="available-roles">Назначить роль</label>
+                    <select id="available-roles" class="form-select" required>
+                        <option value="">Загрузка ролей…</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Назначить</button>
+            </form>
+        </div>
+    </dialog>
+
     <div th:replace="common/footer :: footer"></div>
 
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
             const tbody = document.getElementById('users-body');
-            const alertDiv = document.getElementById('users-alert');
+            const dialog = document.getElementById('user-roles-dialog');
+            const roleList = document.getElementById('user-roles-list');
+            const roleSelect = document.getElementById('available-roles');
+            const assignForm = document.getElementById('assign-role-form');
+            let selectedUserId = null;
+            let availableRoles = [];
 
             try {
                 const users = await api.get('/users');
                 if (!users || users.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Пользователей не найдено.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Пользователей не найдено.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = users.map(u => `
                     <tr>
                         <td><strong>${escapeHtml(u.username || '—')}</strong></td>
                         <td>${escapeHtml(u.email || '—')}</td>
-                        <td><span class="badge badge-success">${escapeHtml(u.status || 'Активен')}</span></td>
+                        <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-success' : 'badge-secondary'}">${escapeHtml(u.status || '—')}</span></td>
                         <td><span class="badge ${u.mfaEnabled ? 'badge-success' : 'badge-secondary'}">${u.mfaEnabled ? 'Вкл' : 'Выкл'}</span></td>
-                        <td>${formatDate(u.createdAt)}</td>
+                        <td>${escapeHtml(formatDate(u.createdAt))}</td>
+                        <td>${escapeHtml((u.roles || []).join(', ') || '—')}</td>
                         <td>
-                            <button class="btn btn-sm btn-outline" onclick="manageRoles(${u.id})">Роли</button>
+                            <button class="btn btn-sm btn-outline" type="button" data-manage-roles data-user-id="${encodeURIComponent(u.id)}" data-username="${escapeHtml(u.username || '')}">Управлять</button>
                         </td>
                     </tr>
                 `).join('');
@@ -78,11 +106,84 @@
                 tbody.innerHTML = '';
                 showAlert('users-alert', err.message || 'Ошибка загрузки пользователей', 'error');
             }
-        });
 
-        function manageRoles(userId) {
-            alert('Управление ролями пользователя #' + userId + ' — будет реализовано в бэкенде.');
-        }
+            async function loadUserRoles(userId) {
+                selectedUserId = userId;
+                roleList.textContent = 'Загрузка…';
+                clearAlert('user-roles-alert');
+                try {
+                    const [userRoles, roles] = await Promise.all([
+                        api.get(`/users/${encodeURIComponent(userId)}/roles`),
+                        api.get('/roles')
+                    ]);
+                    availableRoles = Array.isArray(roles) ? roles : [];
+                    roleList.replaceChildren();
+                    if (!userRoles.length) {
+                        roleList.textContent = 'У пользователя пока нет назначенных ролей.';
+                    } else {
+                        userRoles.forEach((role) => {
+                            const item = document.createElement('div');
+                            item.className = 'role-list-item';
+                            const name = document.createElement('span');
+                            name.className = 'badge badge-info';
+                            name.textContent = role;
+                            const remove = document.createElement('button');
+                            remove.className = 'btn btn-danger btn-sm';
+                            remove.type = 'button';
+                            remove.textContent = 'Снять';
+                            remove.addEventListener('click', async () => {
+                                remove.disabled = true;
+                                try {
+                                    await api.delete(`/users/${encodeURIComponent(userId)}/roles/${encodeURIComponent(role)}`);
+                                    await loadUserRoles(userId);
+                                } catch (error) {
+                                    remove.disabled = false;
+                                    showAlert('user-roles-alert', error.message || 'Не удалось снять роль.');
+                                }
+                            });
+                            item.append(name, remove);
+                            roleList.append(item);
+                        });
+                    }
+
+                    roleSelect.innerHTML = '<option value="">Выберите роль</option>' + availableRoles
+                        .map((role) => `<option value="${escapeHtml(role.name)}">${escapeHtml(role.name)}</option>`)
+                        .join('');
+                } catch (error) {
+                    roleList.textContent = '';
+                    showAlert('user-roles-alert', error.message || 'Не удалось загрузить роли пользователя.');
+                }
+            }
+
+            tbody.addEventListener('click', async (event) => {
+                const button = event.target.closest('[data-manage-roles]');
+                if (!button) return;
+                document.getElementById('user-roles-username').textContent = button.dataset.username;
+                dialog.showModal();
+                await loadUserRoles(button.dataset.userId);
+            });
+
+            document.getElementById('close-user-roles').addEventListener('click', () => dialog.close());
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+
+            assignForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const roleName = roleSelect.value;
+                if (!selectedUserId || !roleName) return;
+                const button = assignForm.querySelector('button[type="submit"]');
+                button.disabled = true;
+                try {
+                    await api.post(`/users/${encodeURIComponent(selectedUserId)}/roles`, { roleName });
+                    await loadUserRoles(selectedUserId);
+                } catch (error) {
+                    showAlert('user-roles-alert', error.message || 'Не удалось назначить роль.');
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
     </script>
 </body>
 </html>

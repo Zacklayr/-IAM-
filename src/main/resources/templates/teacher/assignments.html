@@ -1,1 +1,139 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Задания — IAM Platform</title><link th:href="@{/css/style.css}" rel="stylesheet"><link th:href="@{/css/responsive.css}" rel="stylesheet"><script th:src="@{/js/api.js}" defer></script><script th:src="@{/js/auth.js}" defer></script></head><body><div th:replace="common/nav :: nav"></div><main class="container"><div class="page-header"><h1>Задания</h1><a class="btn btn-outline" th:href="@{/teacher/dashboard}">Назад</a></div><div id="page-alert"></div><section class="card"><div class="card-body"><div class="table-wrapper"><table><thead><tr><th>Название</th><th>Дедлайн</th><th>Макс. балл</th><th>Статус</th></tr></thead><tbody id="items"><tr><td colspan="4">Загрузка…</td></tr></tbody></table></div></div></section></main><div th:replace="common/footer :: footer"></div><script>document.addEventListener('DOMContentLoaded',async()=>{if(!isAuthenticated()){location.href='/auth/login';return}try{const items=await api.get('/assignments');document.getElementById('items').innerHTML=items?.length?items.map(x=>`<tr><td><strong>${escapeHtml(x.title||'—')}</strong></td><td>${formatDate(x.dueAt)}</td><td>${x.maxScore??'—'}</td><td><span class="badge badge-info">${escapeHtml(x.status||'Опубликовано')}</span></td></tr>`).join(''):'<tr><td colspan="4" class="empty-state">Заданий пока нет</td></tr>'}catch(e){showAlert('page-alert',e.message)}}});</script></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Задания — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+    <main class="container">
+        <div class="page-header">
+            <h1>Задания</h1>
+            <a class="btn btn-outline" th:href="@{/teacher/dashboard}">Назад</a>
+        </div>
+        <div id="page-alert"></div>
+
+        <section class="card role-create-card">
+            <div class="card-header"><h2>Создать задание</h2></div>
+            <div class="card-body">
+                <form id="create-assignment-form">
+                    <div class="form-group">
+                        <label class="form-label" for="assignment-title">Название</label>
+                        <input id="assignment-title" class="form-input" required maxlength="200"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="assignment-description">Описание и критерии проверки</label>
+                        <textarea id="assignment-description" class="form-textarea" rows="4" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="assignment-file">Материалы задания (необязательно)</label>
+                        <input id="assignment-file" class="form-input" type="file" accept=".pdf,.doc,.docx,.txt,.zip"/>
+                        <p class="form-hint">PDF, DOC, DOCX, TXT или ZIP. Максимальный размер — 10 МБ.</p>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="assignment-course-id">ID дисциплины</label>
+                            <input id="assignment-course-id" class="form-input" type="number" min="1" step="1" required/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="assignment-due-at">Срок сдачи</label>
+                            <input id="assignment-due-at" class="form-input" type="datetime-local" required/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="assignment-max-score">Максимальный балл</label>
+                            <input id="assignment-max-score" class="form-input" type="number" min="1" step="1" required/>
+                        </div>
+                    </div>
+                    <p class="form-hint">Запрос отправляется на целевой API заданий. Сервер обязан проверить права, дисциплину, группу и дедлайн.</p>
+                    <button type="submit" class="btn btn-primary">Создать задание</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header"><h2>Список заданий</h2></div>
+            <div class="card-body">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Название</th><th>Дедлайн</th><th>Макс. балл</th><th>Статус</th></tr>
+                        </thead>
+                        <tbody id="items">
+                            <tr><td colspan="4">Загрузка…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+    <div th:replace="common/footer :: footer"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!isAuthenticated()) {
+                window.location.href = '/auth/login';
+                return;
+            }
+
+            const tableBody = document.getElementById('items');
+            async function loadAssignments() {
+                const assignments = await api.get('/assignments');
+                if (!Array.isArray(assignments) || assignments.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="4" class="empty-state">Заданий пока нет.</td></tr>';
+                    return;
+                }
+                tableBody.innerHTML = assignments.map((assignment) => `
+                    <tr>
+                        <td><strong>${escapeHtml(assignment.title || '—')}</strong></td>
+                        <td>${escapeHtml(formatDate(assignment.dueAt))}</td>
+                        <td>${escapeHtml(assignment.maxScore ?? '—')}</td>
+                        <td><span class="badge badge-info">${escapeHtml(assignment.status || '—')}</span></td>
+                    </tr>
+                `).join('');
+            }
+
+            try {
+                await loadAssignments();
+            } catch (error) {
+                tableBody.replaceChildren();
+                showAlert('page-alert', error.message || 'Не удалось загрузить задания.');
+            }
+
+            document.getElementById('create-assignment-form').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const button = form.querySelector('button[type="submit"]');
+                if (!form.reportValidity()) return;
+
+                button.disabled = true;
+                try {
+                    const dueAt = new Date(document.getElementById('assignment-due-at').value);
+                    if (Number.isNaN(dueAt.getTime())) throw new Error('Укажите корректный срок сдачи.');
+                    const file = document.getElementById('assignment-file').files[0];
+                    if (file && file.size > 10 * 1024 * 1024) throw new Error('Размер файла превышает 10 МБ.');
+                    const payload = new FormData();
+                    payload.append('title', document.getElementById('assignment-title').value.trim());
+                    payload.append('description', document.getElementById('assignment-description').value.trim());
+                    payload.append('courseId', document.getElementById('assignment-course-id').value);
+                    payload.append('dueAt', dueAt.toISOString());
+                    payload.append('maxScore', document.getElementById('assignment-max-score').value);
+                    if (file) payload.append('file', file);
+                    await api.upload('/assignments', payload);
+                    form.reset();
+                    showAlert('page-alert', 'Задание создано.', 'success');
+                    await loadAssignments();
+                } catch (error) {
+                    showAlert('page-alert', error.message || 'Не удалось создать задание.');
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -2,29 +2,31 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
     <nav th:fragment="nav" class="navbar">
+        <input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
         <div class="navbar-brand">
             <a th:href="@{/}">IAM Platform</a>
         </div>
         <div class="navbar-menu" id="navbar-menu">
-            <a th:href="@{/dashboard}" th:if="${#authorization.expression('hasAnyRole(\'STUDENT\',\'INSTRUCTOR\',\'ADVISOR\',\'DISPATCHER\',\'REGISTRAR\',\'EDUCATIONAL_AND_METHODOLOGICAL_STAFF_MEMBER\',\'HEAD_OF_DEPARTMENT\',\'DEAN\',\'ACCOUNTANT\',\'CHIEF_ACCOUNTANT\',\'SECURITY_ADMINISTRATOR\',\'AUDITOR\',\'SYSTEM_ADMINISTRATOR\',\'VICE_RECTOR\',\'RECTOR\')')}" class="nav-link">Дашборд</a>
+            <a th:href="@{/dashboard}" th:if="${#authorization.expression('isAuthenticated()')}" class="nav-link">Дашборд</a>
             <a th:href="@{/student/schedule}" th:if="${#authorization.expression('hasRole(\'STUDENT\')')}" class="nav-link">Расписание</a>
             <a th:href="@{/student/attendance}" th:if="${#authorization.expression('hasRole(\'STUDENT\')')}" class="nav-link">QR-посещаемость</a>
             <a th:href="@{/student/assignments}" th:if="${#authorization.expression('hasRole(\'STUDENT\')')}" class="nav-link">Задания</a>
             <a th:href="@{/student/grades}" th:if="${#authorization.expression('hasRole(\'STUDENT\')')}" class="nav-link">Оценки</a>
-            <a th:href="@{/teacher/lessons}" th:if="${#authorization.expression('hasRole(\'INSTRUCTOR\')')}" class="nav-link">Занятия</a>
-            <a th:href="@{/teacher/qr}" th:if="${#authorization.expression('hasRole(\'INSTRUCTOR\')')}" class="nav-link">QR-код посещаемости</a>
-            <a th:href="@{/teacher/syllabi}" th:if="${#authorization.expression('hasRole(\'INSTRUCTOR\')')}" class="nav-link">Силлабусы</a>
-            <a th:href="@{/teacher/assignments}" th:if="${#authorization.expression('hasRole(\'INSTRUCTOR\')')}" class="nav-link">Задания</a>
-            <a th:href="@{/teacher/reviews}" th:if="${#authorization.expression('hasRole(\'INSTRUCTOR\')')}" class="nav-link">Проверка работ</a>
-            <a th:href="@{/teacher/grades}" th:if="${#authorization.expression('hasRole(\'INSTRUCTOR\')')}" class="nav-link">Оценки</a>
-            <a th:href="@{/admin/users}" th:if="${#authorization.expression('hasRole(\'SYSTEM_ADMINISTRATOR\')')}" class="nav-link">Пользователи</a>
-            <a th:href="@{/admin/roles}" th:if="${#authorization.expression('hasRole(\'SYSTEM_ADMINISTRATOR\')')}" class="nav-link">Роли</a>
-            <a th:href="@{/admin/audit}" th:if="${#authorization.expression('hasRole(\'AUDITOR\') or hasRole(\'SECURITY_ADMINISTRATOR\')')}" class="nav-link">Аудит</a>
-            <a th:href="@{/profile}" class="nav-link">Профиль</a>
-            <a th:href="@{/auth/logout}" class="nav-link btn-logout">Выход</a>
+            <a th:href="@{/student/syllabi}" th:if="${#authorization.expression('hasRole(\'STUDENT\')')}" class="nav-link">Силлабусы</a>
+            <a th:href="@{/teacher/lessons}" th:if="${#authorization.expression('hasRole(\'TEACHER\')')}" class="nav-link">Занятия</a>
+            <a th:href="@{/teacher/qr}" th:if="${#authorization.expression('hasRole(\'TEACHER\')')}" class="nav-link">QR-код посещаемости</a>
+            <a th:href="@{/teacher/syllabi}" th:if="${#authorization.expression('hasRole(\'TEACHER\')')}" class="nav-link">Силлабусы</a>
+            <a th:href="@{/teacher/assignments}" th:if="${#authorization.expression('hasRole(\'TEACHER\')')}" class="nav-link">Задания</a>
+            <a th:href="@{/teacher/reviews}" th:if="${#authorization.expression('hasRole(\'TEACHER\')')}" class="nav-link">Проверка работ</a>
+            <a th:href="@{/teacher/grades}" th:if="${#authorization.expression('hasRole(\'TEACHER\')')}" class="nav-link">Оценки</a>
+            <a th:href="@{/admin/users}" th:if="${#authorization.expression('hasRole(\'SYSTEM_ADMIN\')')}" class="nav-link">Пользователи</a>
+            <a th:href="@{/admin/roles}" th:if="${#authorization.expression('hasRole(\'SYSTEM_ADMIN\')')}" class="nav-link">Роли</a>
+            <a th:href="@{/admin/audit}" th:if="${#authorization.expression('hasRole(\'AUDITOR\') or hasRole(\'SYSTEM_ADMIN\')')}" class="nav-link">Аудит</a>
+            <a th:href="@{/profile}" th:if="${#authorization.expression('isAuthenticated()')}" class="nav-link">Профиль</a>
+            <a th:href="@{/auth/logout}" th:if="${#authorization.expression('isAuthenticated()')}" class="nav-link btn-logout">Выход</a>
             <a th:href="@{/auth/login}" th:unless="${#authorization.expression('isAuthenticated()')}" class="nav-link btn-login">Войти</a>
         </div>
-        <button class="navbar-toggle" id="navbar-toggle" aria-label="Переключить меню">
+        <button class="navbar-toggle" id="navbar-toggle" type="button" aria-label="Переключить меню" aria-expanded="false" aria-controls="navbar-menu">
             <span class="bar"></span>
             <span class="bar"></span>
             <span class="bar"></span>

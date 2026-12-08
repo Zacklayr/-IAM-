@@ -22,6 +22,42 @@
 
         <div id="roles-alert"></div>
 
+        <section class="card role-create-card">
+            <div class="card-header">
+                <h2>Добавить роль</h2>
+            </div>
+            <div class="card-body">
+                <form id="create-role-form" class="role-create-form">
+                    <div class="form-group">
+                        <label class="form-label" for="new-role-name">Роль</label>
+                        <select id="new-role-name" class="form-select" required>
+                            <option value="">Выберите роль</option>
+                            <option value="ROLE_RECTOR">Ректор</option>
+                            <option value="ROLE_VICE_RECTOR">Проректор</option>
+                            <option value="ROLE_DEAN">Декан</option>
+                            <option value="ROLE_DEPUTY_DEAN">Заместитель декана</option>
+                            <option value="ROLE_DEPARTMENT_HEAD">Заведующий кафедрой</option>
+                            <option value="ROLE_TEACHER">Преподаватель</option>
+                            <option value="ROLE_ADVISOR">Эдвайзер</option>
+                            <option value="ROLE_SCHEDULE_MANAGER">Диспетчер расписания</option>
+                            <option value="ROLE_REGISTRAR">Регистратор</option>
+                            <option value="ROLE_ACADEMIC_OFFICER">Сотрудник учебного отдела</option>
+                            <option value="ROLE_ACCOUNTANT">Бухгалтер</option>
+                            <option value="ROLE_CHIEF_ACCOUNTANT">Главный бухгалтер</option>
+                            <option value="ROLE_SYSTEM_ADMIN">Системный администратор</option>
+                            <option value="ROLE_SECURITY_ADMIN">Администратор безопасности</option>
+                            <option value="ROLE_AUDITOR">Аудитор</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="new-role-description">Описание</label>
+                        <input id="new-role-description" class="form-input" type="text" maxlength="500"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Создать роль</button>
+                </form>
+            </div>
+        </section>
+
         <div class="card">
             <div class="card-header">
                 <h2>Роли системы</h2>
@@ -33,12 +69,11 @@
                             <tr>
                                 <th>Название роли</th>
                                 <th>Описание</th>
-                                <th>Права</th>
                                 <th>Действия</th>
                             </tr>
                         </thead>
                         <tbody id="roles-body">
-                            <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Загрузка ролей...</td></tr>
+                            <tr><td colspan="3" style="text-align:center; color: var(--text-muted);">Загрузка ролей...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -52,33 +87,63 @@
         document.addEventListener('DOMContentLoaded', async () => {
             if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
             const tbody = document.getElementById('roles-body');
-            const alertDiv = document.getElementById('roles-alert');
 
-            try {
+            async function loadRoles() {
+              try {
                 const roles = await api.get('/roles');
                 if (!roles || roles.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Ролей не найдено.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="3" class="empty-state">Ролей не найдено.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = roles.map(r => `
                     <tr>
                         <td><strong>${escapeHtml(r.name || '—')}</strong></td>
                         <td>${escapeHtml(r.description || '—')}</td>
-                        <td>${r.permissions ? r.permissions.length : 0}</td>
                         <td>
-                            <button class="btn btn-sm btn-outline" onclick="editRole(${r.id})">Настроить</button>
+                            <button class="btn btn-sm btn-danger" type="button" data-delete-role="${encodeURIComponent(r.id)}" data-role-name="${escapeHtml(r.name || '')}">Удалить</button>
                         </td>
                     </tr>
                 `).join('');
-            } catch (err) {
+              } catch (err) {
                 tbody.innerHTML = '';
                 showAlert('roles-alert', err.message || 'Ошибка загрузки ролей', 'error');
+              }
             }
-        });
 
-        function editRole(roleId) {
-            alert('Настройка роли #' + roleId + ' — будет реализовано в бэкенде.');
-        }
+            await loadRoles();
+
+            tbody.addEventListener('click', async (event) => {
+                const button = event.target.closest('[data-delete-role]');
+                if (!button || !window.confirm(`Удалить роль ${button.dataset.roleName}?`)) return;
+                button.disabled = true;
+                try {
+                    await api.delete(`/roles/${encodeURIComponent(button.dataset.deleteRole)}`);
+                    await loadRoles();
+                } catch (error) {
+                    button.disabled = false;
+                    showAlert('roles-alert', error.message || 'Не удалось удалить роль.');
+                }
+            });
+
+            document.getElementById('create-role-form').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const button = form.querySelector('button[type="submit"]');
+                const name = document.getElementById('new-role-name').value;
+                const description = document.getElementById('new-role-description').value.trim();
+                button.disabled = true;
+                try {
+                    await api.post('/roles', { name, description });
+                    form.reset();
+                    showAlert('roles-alert', 'Роль создана.', 'success');
+                    await loadRoles();
+                } catch (error) {
+                    showAlert('roles-alert', error.message || 'Не удалось создать роль.');
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
     </script>
 </body>
 </html>

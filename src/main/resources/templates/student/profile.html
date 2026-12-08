@@ -33,18 +33,16 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Email</label>
-                    <p class="form-input" readonly th:text="${user.email}">—</p>
+                    <p class="form-input" id="profile-email-display">Загрузка…</p>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Роли</label>
-                    <div th:each="role : ${roles}" style="margin-bottom: 0.5rem;">
-                        <span class="badge badge-info" th:text="${role}">ROLE_STUDENT</span>
-                    </div>
+                    <div id="profile-roles" class="role-list" aria-live="polite">Загрузка…</div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">MFA</label>
-                    <p th:text="${mfaEnabled ? 'Включено' : 'Отключено'}" class="form-input">—</p>
-                    <a th:href="@{/auth/mfa}" class="btn btn-sm btn-primary">Настроить MFA</a>
+                    <p id="profile-mfa-status" class="form-input">Загрузка…</p>
+                    <a th:href="@{/auth/mfa(setup=true)}" class="btn btn-sm btn-primary">Настроить MFA</a>
                 </div>
             </div>
         </div>
@@ -57,17 +55,17 @@
                 <form id="profile-form" novalidate>
                     <div class="form-group">
                         <label class="form-label" for="profile-email">Email</label>
-                        <input type="email" class="form-input" id="profile-email" name="email" required th:value="${user.email}"/>
+                        <input type="email" class="form-input" id="profile-email" name="email" required disabled/>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="profile-first-name">Имя</label>
-                        <input type="text" class="form-input" id="profile-first-name" name="firstName" th:value="${user.firstName}"/>
+                        <input type="text" class="form-input" id="profile-first-name" name="firstName" disabled/>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="profile-last-name">Фамилия</label>
-                        <input type="text" class="form-input" id="profile-last-name" name="lastName" th:value="${user.lastName}"/>
+                        <input type="text" class="form-input" id="profile-last-name" name="lastName" disabled/>
                     </div>
-                    <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                    <button type="submit" class="btn btn-primary" disabled>Сохранить изменения</button>
                 </form>
             </div>
         </div>
@@ -75,43 +73,53 @@
 
     <div th:replace="common/footer :: footer"></div>
 
-    <script th:inline="javascript">
-        /*[[
-        var user = /*[[${user}]]*/ {};
-        var roles = /*[[${roles}]]*/ [];
-        var mfaEnabled = /*[[${mfaEnabled}]]*/ false;
-        ]]*/
-    </script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             if (!isAuthenticated()) { window.location.href = '/auth/login'; return; }
             const form = document.getElementById('profile-form');
-            const alertDiv = document.getElementById('profile-alert');
+            const submitButton = form.querySelector('button[type="submit"]');
 
-            if (form) {
-                form.addEventListener('submit', async (e) => {
-                    e.preventDefault();
-                    const btn = form.querySelector('button[type="submit"]');
-                    const original = btn.textContent;
-                    btn.disabled = true;
-                    btn.textContent = 'Сохранение...';
-
-                    try {
-                        const payload = {
-                            email: document.getElementById('profile-email').value,
-                            firstName: document.getElementById('profile-first-name').value,
-                            lastName: document.getElementById('profile-last-name').value
-                        };
-                        await api.patch('/me', payload);
-                        showAlert('profile-alert', 'Профиль обновлён', 'success');
-                        setTimeout(() => location.reload(), 1000);
-                    } catch (err) {
-                        btn.disabled = false;
-                        btn.textContent = original;
-                        showAlert('profile-alert', err.message || 'Ошибка обновления профиля', 'error');
-                    }
-                });
+            try {
+                const user = await api.get('/me');
+                document.getElementById('profile-email-display').textContent = user.email || '—';
+                document.getElementById('profile-mfa-status').textContent = user.mfaEnabled ? 'Включено' : 'Отключено';
+                document.getElementById('profile-roles').replaceChildren(...(user.roles || []).map((role) => {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge badge-info';
+                    badge.textContent = role;
+                    return badge;
+                }));
+                document.getElementById('profile-email').value = user.email || '';
+                document.getElementById('profile-first-name').value = user.firstName || '';
+                document.getElementById('profile-last-name').value = user.lastName || '';
+                form.querySelectorAll('input').forEach((input) => { input.disabled = false; });
+                submitButton.disabled = false;
+            } catch (error) {
+                showAlert('profile-alert', error.message || 'Профиль API недоступен.');
             }
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!form.reportValidity()) return;
+                const original = submitButton.textContent;
+                submitButton.disabled = true;
+                submitButton.textContent = 'Сохранение...';
+
+                try {
+                    const payload = {
+                        email: document.getElementById('profile-email').value,
+                        firstName: document.getElementById('profile-first-name').value,
+                        lastName: document.getElementById('profile-last-name').value
+                    };
+                    await api.patch('/me', payload);
+                    showAlert('profile-alert', 'Профиль обновлён', 'success');
+                } catch (error) {
+                    showAlert('profile-alert', error.message || 'Ошибка обновления профиля', 'error');
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.textContent = original;
+                }
+            });
         });
     </script>
 </body>

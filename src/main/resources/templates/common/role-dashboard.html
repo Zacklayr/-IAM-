@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title}">Рабочая панель — IAM Platform</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet"/>
+    <link th:href="@{/css/responsive.css}" rel="stylesheet"/>
+    <script th:src="@{/js/api.js}" defer></script>
+    <script th:src="@{/js/auth.js}" defer></script>
+</head>
+<body>
+    <div th:replace="common/nav :: nav"></div>
+
+    <main class="container">
+        <div class="page-header">
+            <h1 th:text="${roleTitle}">Рабочая панель</h1>
+            <span class="badge badge-info" th:text="${roleName}">ROLE</span>
+        </div>
+
+        <section class="card">
+            <div class="card-body">
+                <h2 th:text="${'Добро пожаловать, ' + currentUser}">Добро пожаловать</h2>
+                <p class="role-dashboard-description" th:text="${roleDescription}">Рабочая область по вашей роли.</p>
+            </div>
+        </section>
+
+        <section class="card role-dashboard-modules">
+            <div class="card-header">
+                <h2>Рабочие модули</h2>
+            </div>
+            <div class="card-body">
+                <ul class="role-module-list" th:switch="${roleName}">
+                    <li th:case="'RECTOR'">Сводная статистика университета, отчеты подразделений, академические и финансовые показатели.</li>
+                    <li th:case="'VICE_RECTOR'">Отчеты и согласование решений в рамках закрепленного направления.</li>
+                    <li th:case="'DEAN'">Показатели факультета, группы, учебная успеваемость и расписание.</li>
+                    <li th:case="'DEPUTY_DEAN'">Учебный процесс факультета, группы, успеваемость и расписание.</li>
+                    <li th:case="'DEPARTMENT_HEAD'">Преподаватели кафедры, дисциплины, нагрузка и расписание.</li>
+                    <li th:case="'ADVISOR'">Академический прогресс, задания и посещаемость закрепленных студентов.</li>
+                    <li th:case="'SCHEDULE_MANAGER'">Расписание, аудитории, конфликты и журнал изменений.</li>
+                    <li th:case="'REGISTRAR'">Академический учет студентов, группы и регистрация на дисциплины.</li>
+                    <li th:case="'ACADEMIC_OFFICER'">Учебные планы, программы, нагрузка и отчетность.</li>
+                    <li th:case="'ACCOUNTANT'">Платежи и финансовые сведения в пределах разрешенной области.</li>
+                    <li th:case="'CHIEF_ACCOUNTANT'">Финансовые отчеты, согласование операций и история изменений.</li>
+                    <li th:case="'SECURITY_ADMIN'">Политики безопасности, MFA, блокировки и события аудита.</li>
+                    <li th:case="'AUDITOR'">Журналы аудита, история действий и соблюдение политик доступа.</li>
+                    <li th:case="*">Модули и действия, доступные вашей роли.</li>
+                </ul>
+
+                <a th:if="${auditAccess}" th:href="@{/admin/audit}" class="btn btn-primary role-dashboard-action">Открыть журнал аудита</a>
+                <div th:unless="${auditAccess}" class="alert alert-info role-dashboard-notice" role="status">
+                    Данные и действия этого модуля появятся после публикации соответствующих API. Панель не подменяет их демонстрационными данными.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div th:replace="common/footer :: footer"></div>
+</body>
+</html>
