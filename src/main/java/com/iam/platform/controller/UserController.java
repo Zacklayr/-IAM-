@@ -6,6 +6,7 @@ import com.iam.platform.service.UserService;
 import com.iam.platform.service.UserRoleService;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -43,6 +44,20 @@ public class UserController {
             @PathVariable Long id) {
 
         return userService.getUserById(id)
+                .map(this::convertToResponse)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getCurrentUser(
+            Authentication authentication) {
+        if (authentication == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        String username = authentication.getName();
+        return userService.getUserByUsername(username)
                 .map(this::convertToResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

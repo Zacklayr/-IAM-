@@ -66,6 +66,19 @@ public class RefreshTokenService {
                 .orElse(false);
     }
 
+    @Transactional(readOnly = true)
+    public String getUsername(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Refresh token cannot be empty");
+        }
+
+        return repository.findByTokenHash(hashToken(token))
+                .filter(savedToken -> !savedToken.isRevoked())
+                .filter(savedToken -> savedToken.getExpiresAt().isAfter(Instant.now()))
+                .map(RefreshToken::getUsername)
+                .orElseThrow(() -> new IllegalArgumentException("Refresh token is invalid"));
+    }
+
     @Transactional
     public void revokeRefreshToken(String token) {
         if (token == null || token.isBlank()) {

@@ -11,7 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/audit")
-@PreAuthorize("hasAnyAuthority('ROLE_SYSTEM_ADMIN', 'ROLE_AUDITOR')")
+@PreAuthorize("hasAnyAuthority('ROLE_SYSTEM_ADMIN', 'ROLE_SECURITY_ADMIN', 'ROLE_AUDITOR')")
 public class AuditController {
 
     private final AuditService auditService;

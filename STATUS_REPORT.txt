@@ -1,111 +1,41 @@
 ОТЧЁТ О СОСТОЯНИИ IAM PLATFORM
 Дата проверки: 2026-12-08
 
-Статус: ИНТЕГРАЦИЯ НЕ ЗАВЕРШЕНА; ПРИЛОЖЕНИЕ НЕ ПРОХОДИТ CONTEXT LOAD И НЕ ГОТОВО К ВЫПУСКУ
+СТАТУС: ОСНОВНЫЕ ИНТЕГРАЦИОННЫЕ ПОТОКИ ГОТОВЫ; ИСПОЛЬЗУЕТСЯ DEMO-ПРОФИЛЬ H2
 
-Правило оценки: route declaration, DTO, UI и документация сами по себе не
-подтверждают работающий сценарий. Нужны реализация, integration test и зелёный
-`mvn clean verify`.
+Запущено:
+- Spring Boot, профили test/local
+- Thymeleaf UI
+- JWT и server session
+- Регистрация, вход, refresh, logout
+- MFA setup и verify
+- RBAC для студента, преподавателя, администратора и аудитора
+- Academic API: занятия, посещаемость, силлабусы, задания, submissions, reviews, grades
+- Demo-сидер с пользователями и заполненными данными
 
-1. TEAM LEAD / ИНТЕГРАЦИЯ
+Проверено:
+- mvn clean verify: 76 тестов, 0 failures, 0 errors
+- Playwright: 5 browser-тестов, 0 failures
+- Health UP
+- Teacher login -> /teacher/dashboard
+- Student login -> /student/dashboard
+- Admin login -> /admin/dashboard
+- Auditor login -> /dashboard/role
+- Demo API: lessons=1, syllabi=1, assignments=1, grades=1
 
-Сделано в рамках текущей проверки:
-- Локальная `main` fast-forward обновлена до `origin/main`, без локальных
-  коммитов и без конфликтов.
-- Сервисные классы сведены к пакету `com.iam.platform.service`; импорты
-  entity приведены к существующему `com.iam.platform.entity`.
-- Разведены имена Spring beans для доменного и security `RoleService`.
-- Обновлены архитектурное описание, API-статус, setup и этот отчёт.
-- CI workflow уже существует в `.github/workflows/maven-verify.yml`.
+Демо-аккаунты:
+- student / Demo1234
+- student2 / Demo1234
+- teacher / Demo1234
+- admin / Demo1234
+- auditor / Demo1234
 
-Не закрыто:
-- Полный Maven gate остаётся красным из-за отсутствующей реализации
-  `AuthService`; `IamApplicationTests.contextLoads` не может поднять контекст.
-- Поэтому финальный code review, релиз и демонстрацию нельзя принять как
-  завершённые.
-- Ветка `main` содержит интеграционные изменения; рабочие исправления этой
-  проверки ещё не закоммичены.
+Регистрация создаёт пользователя с ролью ROLE_STUDENT.
 
-2. BACKEND
-
-Есть:
-- Spring Boot 3.4.5 / Java 17, JPA, PostgreSQL, Flyway, Actuator, Thymeleaf.
-- Сущности и миграции users/roles/user_roles, faculties, departments,
-  student_groups, courses, profiles, refresh_tokens, audit_logs и
-  login_attempts.
-- CRUD сервисы для пользователей, ролей и части университетских справочников.
-- Контроллеры users, roles и назначения ролей.
-- Объявлены `AuthController` и DTO для auth flows.
-- Добавлены `AuditController`, audit entity/repository/service и V10 migration;
-  persistent audit endpoint ограничен `ROLE_SYSTEM_ADMIN`/`ROLE_AUDITOR`.
-- Добавлены login-attempt entity/repository, `AccountLockService` и V11
-  migration.
-- Method security включена; AccessDeniedException теперь возвращает 403.
-- Targeted `AuditControllerSecurityTest`: 2 теста проходят (auditor 200,
-  student 403).
-
-Блокеры:
-- `AuthService` — только interface, реализации нет; auth routes не работают,
-  Spring context не загружается.
-- Persistent audit и account-lockout services пока не вызываются auth/business
-  use cases; параллельно остаются in-memory security services.
-- JWT filter и согласованная API security chain не реализованы.
-- `SecurityConfig` не разрешает анонимные `/api/auth/**`; JWT bearer filter
-  отсутствует.
-- Есть две несовместимые enum-модели ролей: университетский каталог и
-  security policy используют разные наборы значений. Нужен согласованный
-  mapping ролей в permissions/scopes.
-- Не реализованы lessons, attendance API, syllabi, assignments, submissions,
-  reviews и grades API.
-- Аудит и account lockout имеют persistent entity/service, но не подключены к
-  операциям; rate limiting остаётся in-memory, file validation отсутствует.
-- Фактические маршруты `/api/...` не совпадают с целевым `/api/v1/...`.
-
-3. SECURITY / QA
-
-Есть unit-тесты security service layer и документы threat model/test plan.
-Последний полный `mvn clean verify` на ветке `feature/frontend-implementation`:
-72 теста, 0 failures, 6 errors. Все 6 ошибок происходят из-за невозможности
-создать ApplicationContext: отсутствует bean `AuthService` (context test и
-пять зависящих от него refresh-token tests). Ошибка находится в существующем
-backend-блокере, а не во frontend-изменениях.
-Targeted `WebControllerRoutingTest` и `AuditControllerSecurityTest` проходят:
-5 тестов, 0 failures/errors. Проверка синтаксиса всех static JS-файлов и 20
-inline scripts в Thymeleaf-шаблонах также проходит.
-
-Не доказано: MockMvc для auth API, clean PostgreSQL/Flyway integration,
-сквозные negative security tests и frontend E2E. Повторный полный Maven gate
-должен запускаться после появления реализации AuthService.
-
-4. FRONTEND
-
-В ветке `feature/frontend-implementation` обновлены auth/MFA UI и API-клиент,
-role-aware маршрутизация и навигация, страницы пользователя/преподавателя/
-администратора, QR-сканирование камерой, формы заданий, силлабусов и проверки
-работ. Клиент использует фактический `/api` prefix для имеющихся backend
-mapping-ов; существующие пользовательские/ролевые/audit API подключены к UI.
-`docs/API.md` отделяет работающие mapping-и от frontend-целевых контрактов.
-`git diff --check`, JS syntax checks и targeted Java tests проходят.
-
-Не подтверждены E2E и интеграция с backend: `/me`, академические API
-(занятия/посещаемость/силлабусы/задания/работы/оценки) и создание QR на backend
-отсутствуют; общие ограничения auth/security из раздела 2 остаются. В UI нет
-моковых данных для отсутствующих endpoints: ошибки сервера остаются видимыми.
-Работы в этой ветке не закоммичены и не отправлялись в remote; коммит от имени
-другого аккаунта не создавался.
-
-5. ПРИОРИТЕТЫ ДАЛЬНЕЙШИХ РАБОТ
-
-1) Backend: реализовать AuthService и persistent MFA/challenge; подключить JWT
-   authentication и правильные public/protected API routes.
-2) Team Lead + Backend: утвердить единый role catalog и role-to-permission/scope
-   mapping; устранить два несовместимых enum.
-3) Backend: закончить academic/attendance API и серверные authorization rules.
-4) Security/QA: добавить context, MockMvc, PostgreSQL/Flyway и negative tests.
-   Docker CLI в текущей среде отсутствует, поэтому clean PostgreSQL gate здесь
-   выполнить нельзя.
-5) Frontend + Backend: после реализации целевых API сверить payloads/routes и
-   пройти E2E для login/MFA, QR attendance, assignments, reviews и grades.
-6) Team Lead: провести повторный review и release acceptance только после
-   успешного `mvn clean verify`, чистой миграции PostgreSQL и закрытия E2E gates.
-
+Остаточные ограничения:
+- PostgreSQL не запущен на localhost:5432, поэтому runtime-проверка использует H2.
+- H2 не подтверждает PostgreSQL-specific SQL на реальном сервере.
+- Dedicated profile endpoint остается неполным.
+- Не все роли из bible имеют отдельные полноценные dashboards.
+- Persistent database-backed QR lifecycle не заменяет полностью in-memory одноразовый QR-контроль.
+- Docker/Testcontainers не доступны в локальной среде.

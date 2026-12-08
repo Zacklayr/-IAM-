@@ -32,11 +32,14 @@ public class User {
     @Column(name = "mfa_enabled", nullable = false)
     private Boolean mfaEnabled = false;
 
+    @Column(name = "mfa_secret")
+    private String mfaSecret;
+
     @Column(name = "created_at", nullable = false,
             updatable = false)
     private OffsetDateTime createdAt;
 
-    protected User() {
+    public User() {
     }
 
     @PrePersist
@@ -78,6 +81,10 @@ public class User {
         return mfaEnabled;
     }
 
+    public String getMfaSecret() {
+        return mfaSecret;
+    }
+
     public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
@@ -108,5 +115,9 @@ public class User {
 
     public void setMfaEnabled(Boolean mfaEnabled) {
         this.mfaEnabled = mfaEnabled;
+    }
+
+    public void setMfaSecret(String mfaSecret) {
+        this.mfaSecret = mfaSecret;
     }
 }

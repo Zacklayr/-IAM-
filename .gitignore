@@ -6,3 +6,6 @@ target/
 .env
 *.log
 application-*.local.yml
+node_modules/
+test-results/
+playwright-report/

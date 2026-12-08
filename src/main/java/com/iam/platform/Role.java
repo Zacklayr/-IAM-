@@ -2,6 +2,7 @@
 package com.iam.platform;
 
 public enum Role {
+    ROLE_STUDENT,
     ROLE_RECTOR,
     ROLE_VICE_RECTOR,
     ROLE_DEAN,

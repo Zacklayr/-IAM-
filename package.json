@@ -1,0 +1,29 @@
+{
+  "name": "-iam-",
+  "version": "1.0.0",
+  "description": "Университет қызметкерлері мен студенттері үшін бір кіру нүктесі арқылы жұмыс істейтін веб-платформа. Жүйе пайдаланушыны сәйкестендіреді, оның рөліне қарай бірегей интерфейс пен қолжетімділікті береді және барлық маңызды әрекеттерді аудит журналында тіркейді.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "build": "mvn -q -DskipTests compile",
+    "test": "playwright test",
+    "test:e2e": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zacklayr/-IAM-.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Zacklayr/-IAM-/issues"
+  },
+  "homepage": "https://github.com/Zacklayr/-IAM-#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

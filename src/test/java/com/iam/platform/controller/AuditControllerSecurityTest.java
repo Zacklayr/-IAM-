@@ -3,6 +3,8 @@ package com.iam.platform.controller;
 import com.iam.platform.security.SecurityConfig;
 import com.iam.platform.entity.AuditLog;
 import com.iam.platform.service.AuditService;
+import com.iam.platform.security.JwtService;
+import com.iam.platform.security.JwtAuthenticationFilter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -40,6 +42,18 @@ class AuditControllerSecurityTest {
 
     @TestConfiguration
     static class TestBeans {
+
+        @Bean
+        JwtService jwtService() {
+            return new JwtService(
+                    "ThisIsATestSecretKeyForJwtTesting123456789",
+                    900000);
+        }
+
+        @Bean
+        JwtAuthenticationFilter jwtAuthenticationFilter(JwtService jwtService) {
+            return new JwtAuthenticationFilter(jwtService);
+        }
 
         @Bean
         AuditService auditService() {
