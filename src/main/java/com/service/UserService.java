@@ -1,6 +1,6 @@
 package com.service;
 
-import com.iam.platform.domain.entity.User;
+import com.iam.platform.entity.User;
 import com.iam.platform.repository.UserRepository;
 
 import org.springframework.stereotype.Service;

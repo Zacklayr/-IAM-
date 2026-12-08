@@ -1,7 +1,7 @@
 package com.service;
 
 import com.iam.platform.Role;
-import com.iam.platform.domain.entity.RoleEntity;
+import com.iam.platform.entity.RoleEntity;
 import com.iam.platform.repository.RoleRepository;
 
 import org.springframework.stereotype.Service;

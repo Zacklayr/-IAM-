@@ -1,6 +1,6 @@
 package com.iam.platform.service;
 
-import com.iam.platform.domain.entity.Faculty;
+import com.iam.platform.entity.Faculty;
 import com.iam.platform.repository.FacultyRepository;
 
 import org.springframework.stereotype.Service;
