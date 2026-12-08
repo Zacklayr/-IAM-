@@ -1,11 +1,11 @@
+
 package com.iam.platform.repository;
 
 import com.iam.platform.entity.UserRole;
-import java.utiliListository.JpaRepository;
-
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
-comiamplatform.entity.UserRole
+
 public interface UserRoleRepository
         extends JpaRepository<UserRole, UserRole.UserRoleId> {
 
@@ -15,3 +15,4 @@ public interface UserRoleRepository
 
     void deleteByUserIdAndRoleId(Long userId, Long roleId);
 }
+
