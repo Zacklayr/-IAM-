@@ -1,7 +1,7 @@
 package com.iam.platform.dto;
 
 import java.time.OffsetDateTime;
-import java.util.Set;
+import java.util.List;
 
 public record UserResponse(
         Long id,
@@ -12,7 +12,6 @@ public record UserResponse(
         String status,
         Boolean mfaEnabled,
         OffsetDateTime createdAt,
-        Set<String> roles
+        List<String> roles
 ) {
 }
-
