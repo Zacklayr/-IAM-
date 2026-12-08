@@ -2,6 +2,15 @@
 document.addEventListener('DOMContentLoaded', () => {
     const navToggle = document.getElementById('navbar-toggle');
     const navMenu = document.getElementById('navbar-menu');
+    const currentPath = window.location.pathname;
+    navMenu?.querySelectorAll('a[href]').forEach((link) => {
+        const targetPath = new URL(link.href, window.location.origin).pathname;
+        const isDashboard = targetPath === '/dashboard' && currentPath.endsWith('/dashboard');
+        const isAssignmentDetail = targetPath === '/student/assignments' && currentPath.startsWith('/student/assignment/');
+        if (targetPath === currentPath || isDashboard || isAssignmentDetail) {
+            link.setAttribute('aria-current', 'page');
+        }
+    });
     navToggle?.addEventListener('click', () => {
         const isOpen = navMenu?.classList.toggle('open') || false;
         navToggle.setAttribute('aria-expanded', String(isOpen));
