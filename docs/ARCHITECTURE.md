@@ -2,74 +2,98 @@
 
 ## 1. Фактическое состояние
 
-Сейчас приложение — один Spring Boot-модуль с Thymeleaf web UI и частичным
-security service layer. В коде появились JWT, refresh-token, TOTP, RBAC/ABAC,
-rate-limit, lockout, QR и assignment security services, но нет auth REST
-controllers, полноценной identity/academic domain model или DTO.
+Приложение — один Spring Boot-модуль (Java 17, Spring Boot 3.4.5) с Thymeleaf
+UI, JPA/Flyway и частичным REST/security слоем. Это описание отражает код на
+2026-12-08; проект пока не проходит интеграционный gate и не готов к выпуску.
 
-Реализовано:
+Реализовано в коде:
 
-- `IamApplication` и Maven build на Java 17 / Spring Boot 3.4.5.
-- `SecurityConfig`: CSRF cookie, form login, logout, публичные static/health/auth web routes, authentication для остальных web routes.
-- `PasswordService` и BCrypt encoder cost 12.
-- `WebController` и HTML-шаблоны для auth, student, teacher, admin.
-- `V1__baseline.sql` с технической таблицей `schema_version_marker`.
-- GitHub Actions workflow `.github/workflows/maven-verify.yml` с JDK 17 и
-  `mvn clean verify` для `main`/`develop`.
-- `V2__refresh_tokens.sql`, `RefreshToken` и `RefreshTokenRepository` для
-  хранения refresh token hash.
-- Security unit-тесты: 67 тестов проходят без failures/errors.
+- Конфигурация Maven, PostgreSQL, H2 для тестов, Flyway и GitHub Actions
+  (`.github/workflows/maven-verify.yml`).
+- Entity/repository и миграции для users, roles, user_roles, faculties,
+  departments, student_groups, courses, profiles и refresh_tokens.
+- Сервисные операции для users/roles/user_roles и базовые операции для
+  университетских справочников.
+- Контроллеры users, roles, user-role mappings; `UserController` преобразует
+  пользователя в `UserResponse`.
+- Security service layer для BCrypt, JWT, refresh token, TOTP, RBAC/ABAC,
+  rate-limit, lockout и QR/assignment checks.
+- Есть persistent audit entity/table/service/API и persistent login-attempt
+  entity/service. Запись audit и lockout пока не подключена к реальным auth и
+  бизнес-сценариям.
+- Есть две несовместимые role-модели: `com.iam.platform.Role` для ролей
+  университета и `com.iam.platform.security.Role` с `STUDENT/TEACHER/ADMIN`.
+  Первая не содержит `STUDENT`; политика доступа не покрывает полный список
+  ролей из bible.
+- AuthController и DTO объявлены, но `AuthService` существует только как
+  интерфейс; реализация отсутствует.
+- Thymeleaf-страницы и frontend helper-ы существуют, но не подтверждены
+  end-to-end с backend.
 
-Не реализовано:
+Не считать работающим endpoint только по наличию mapping: контекст приложения
+сейчас не загружается из-за отсутствующей реализации `AuthService`.
 
-- identity/academic предметная БД и миграции (кроме refresh_tokens);
-- auth REST и JWT filter; JWT/refresh/TOTP пока представлены сервисами без
-  сквозного endpoint flow;
-- server-side RBAC/ABAC, rate limit, lockout и audit пока не подключены к
-  HTTP-фильтрам и persistent domain model;
-- academic, attendance, submission, review и grade services;
-- единая JSON-ошибка и integration/security tests;
-- CI workflow.
-
-## 2. Целевая граница модулей
+## 2. Пакеты и границы
 
 ```text
-web (Thymeleaf pages + REST controllers)
-  -> application (use cases, transactions, DTO)
-      -> domain (entities, policies, invariants)
-          -> infrastructure (JPA repositories, Flyway, token providers)
+com.iam.platform
+  controller  HTTP adapters
+  dto         request/response models
+  service     application services/use cases
+  entity      JPA entities
+  repository  persistence interfaces
+  security    security configuration and policies
+  exception   API error handling
+  web         Thymeleaf page controllers
 ```
 
-Предлагаемые bounded contexts: `identity` (users/profile/organization), `access` (roles/permissions/policies), `academic` (courses/lessons/syllabi/assignments), `attendance` (QR sessions/records) и `audit` (append-only events).
+Публичный контроллер делегирует use case сервису; entity не является публичным
+API-контрактом. Авторизация, ownership, deadlines и валидация выполняются на
+сервере, а не только в интерфейсе.
 
-Контроллеры не должны содержать бизнес-правила или доверять роли, времени и ownership из браузера.
-
-## 3. Обязательные серверные инварианты
+## 3. Обязательные инварианты целевой системы
 
 - Пароль хранится только как BCrypt hash.
-- JWT access короткоживущий; refresh хранится/отзывается сервером и ротируется.
+- JWT access token проверяется серверным фильтром; refresh token хранится в
+  hash-виде, ротируется и отзывается.
 - MFA challenge одноразовый и ограничен по времени.
-- Доступ проверяется на сервере по user, role, permission и scope.
-- QR session короткоживущая и одноразовая; проверяются подпись/хэш, срок, lesson, group и повторное использование.
-- Студент не может менять чужие submissions/grades/attendance; преподаватель работает только со своими courses/groups.
-- Grade update создаёт immutable audit/history record с обязательной причиной.
-- Upload ограничивается размером, MIME/расширением и безопасным именем; файл не исполняется.
+- Доступ определяется сервером по user, role, permission и scope.
+- QR attendance проверяет подпись, срок, занятие, группу, пользователя и
+  повторное использование.
+- Оценка и аудит имеют persistent history; изменение оценки требует причины.
+- Upload проверяет размер, тип и безопасное имя файла.
 
-## 4. Исправленный архитектурный блокер
+Это требования к будущей реализации, а не утверждение, что все инварианты уже
+подключены к HTTP/API.
 
-Дублирование `PasswordConfig` устранено: оставлена одна конфигурация
-`com.iam.platform.config.PasswordConfig`. После исправления `mvn test`
-проходит, включая загрузку Spring ApplicationContext. При этом Spring всё ещё
-создаёт development-only generated password, потому что собственного
-`UserDetailsService`/auth backend пока нет; это нельзя считать production-ready
-аутентификацией.
+## 4. Текущий интеграционный gate
 
-## 5. Порядок реализации
+Локальная ветка была fast-forward-обновлена до `origin/main`. Затем сервисы
+перемещены в пакетный каталог `com/iam/platform/service`, импорты entity
+сведены к `com.iam.platform.entity`, а bean управления ролями получил отдельное
+имя, чтобы не конфликтовать с security `RoleService`.
 
-1. Создать identity/access entity, repositories, migrations и DTO.
-2. Реализовать register/login/logout/refresh и JWT filter поверх готовых
-   security services.
-3. Подключить MFA, RBAC/ABAC, lockout, rate limiting и audit к API.
-4. Реализовать academic/attendance/grade use cases и контроллеры.
-5. Добавить persistence/integration/negative tests и проверить PostgreSQL.
-6. Подключить frontend к фактическим response DTO; затем провести end-to-end.
+Компиляция проходит. Targeted `AuditControllerSecurityTest` проверяет, что
+auditor имеет доступ, а student получает 403; для этого включён method
+security и обработчик `AccessDeniedException` возвращает 403 вместо 500.
+`IamApplicationTests.contextLoads` всё ещё падает: Spring не находит bean
+`com.iam.platform.service.AuthService`, который сейчас только интерфейс.
+Полный `mvn clean verify` остаётся красным, поэтому release/final acceptance
+заблокированы.
+
+## 5. Следующие gates и ответственные роли
+
+1. **Backend:** реализовать AuthService, persistent MFA secret/challenge,
+   JWT API authentication filter и согласованные публичные/защищённые маршруты.
+   Сейчас `/api/auth/**` не разрешены анонимно в `SecurityConfig`.
+2. **Team Lead + Backend:** выбрать единую role-модель, устранить расхождение
+   двух enum и зафиксировать mapping роль → permission/scope до интеграции RBAC.
+3. **Backend:** подключить persistent account lockout и audit к auth/business
+   operations; завершить lessons, attendance, syllabi, assignments, submissions,
+   reviews, grades и серверные правила доступа.
+4. **Security/QA:** добавить MockMvc и PostgreSQL/Flyway integration tests,
+   negative tests и повторить полный Maven gate.
+5. **Frontend:** сверить реальные маршруты/payloads, затем пройти E2E auth и
+   академических сценариев.
+6. **Team Lead:** принять результаты только после успешного `mvn clean verify`,
+   чистого PostgreSQL migration run и подтверждения согласованного API-контракта.

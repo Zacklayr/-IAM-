@@ -1,7 +1,7 @@
 package com.iam.platform.service;
 
-import com.iam.platform.domain.entity.Course;
-import com.iam.platform.domain.entity.Department;
+import com.iam.platform.entity.Course;
+import com.iam.platform.entity.Department;
 import com.iam.platform.repository.CourseRepository;
 
 import org.springframework.stereotype.Service;

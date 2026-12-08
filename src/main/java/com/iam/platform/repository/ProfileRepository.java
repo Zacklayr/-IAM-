@@ -1,6 +1,6 @@
 package com.iam.platform.repository;
 
-import com.iam.platform.domain.entity.Profile;
+import com.iam.platform.entity.Profile;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

@@ -29,14 +29,23 @@ mvn spring-boot:run
 
 ## Текущее подтверждённое поведение
 
-- `mvn test` проходит: 6 тестов, 0 ошибок.
-- `mvn clean verify` проходит: 67 тестов, 0 failures, 0 errors.
-- `PasswordServiceTest` проверяет 9 сценариев BCrypt.
-- `IamApplicationTests.contextLoads` загружает Spring ApplicationContext.
-- Security tests покрывают JWT, refresh tokens, TOTP, RBAC/ABAC, QR,
-  assignments, audit, rate limit и account lockout.
-- В логах остаётся generated security password: это временная Spring Security
-  development-конфигурация, а не реализованный IAM login.
+- Java-компиляция проходит после согласования package names для сервисов и
+  entity.
+- `mvn clean verify` сейчас не проходит: Spring ApplicationContext не может
+  создать `AuthController`, поскольку реализация `AuthService` отсутствует.
+- Последний полный прогон: 69 tests, 0 failures, 6 errors; шесть ошибок
+  вызваны одним отсутствующим bean `AuthService` и повторным использованием
+  не загрузившегося context.
+- Последний точечный запуск `mvn -Dtest=IamApplicationTests test` подтвердил
+  именно этот блокер.
+- `mvn -Dtest=AuditControllerSecurityTest test` проходит: 2 tests, 0 errors;
+  проверяет 200 для аудитора и 403 для студента.
+- Security unit tests существуют, но полный набор нельзя считать зелёным,
+  пока context test и связанные SpringBootTest не проходят.
+- Наличие auth endpoint mappings не означает доступный login: JWT filter и
+  backend service flow ещё не завершены.
+- Для non-test запуска нужен `JWT_SECRET`; local profile также требует
+  PostgreSQL и применённых Flyway migrations.
 
 ## Правила изменений
 

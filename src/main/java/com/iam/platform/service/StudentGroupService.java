@@ -1,8 +1,8 @@
-package com.service;
+package com.iam.platform.service;
 
-import com.iam.platform.domain.entity.StudentGroup;
-import com.iam.platform.domain.entity.Faculty;
-import com.iam.platform.domain.entity.Department;
+import com.iam.platform.entity.StudentGroup;
+import com.iam.platform.entity.Faculty;
+import com.iam.platform.entity.Department;
 
 import com.iam.platform.repository.StudentGroupRepository;
 

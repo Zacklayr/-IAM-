@@ -1,19 +1,23 @@
 # IAM Platform — Security Test Plan
 
-## Фактический результат после merge
+## Текущий результат проверки
 
-В `main` добавлены security services и тесты из ветки `bcrypt-security-2026`.
-Проверка `mvn clean verify` прошла успешно:
-
-- Tests run: 67
-- Failures: 0
-- Errors: 0
-- Skipped: 0
+Security services и unit tests присутствуют. Последний `mvn clean verify`:
+69 tests run, 0 failures, 6 errors. Все errors вызваны тем, что
+`IamApplicationTests.contextLoads` не находит реализацию `AuthService`; пять
+SpringBootTest сценариев refresh token повторно используют этот незагрузившийся
+context.
 
 Покрыты: BCrypt, JWT, refresh tokens, TOTP, RBAC, ABAC, rate limiting,
 account lockout, QR validation, assignment deadlines/permissions и audit list.
 
-## Реализованные unit-проверки
+## Существующие unit test classes
+
+Классы присутствуют; из-за ошибки загрузки Spring context нельзя считать
+полный test suite проходящим.
+
+`AuditControllerSecurityTest` отдельно проходит 2 MockMvc-сценария: auditor
+получает 200, student получает 403.
 
 - `PasswordServiceTest` — hash/verify/null/empty/invalid password.
 - `JwtServiceTest` — generation, extraction, expiration и invalid token.
@@ -27,8 +31,10 @@ account lockout, QR validation, assignment deadlines/permissions и audit list.
 
 ## Что тесты пока НЕ доказывают
 
-- Нет auth REST controllers: register/login/MFA/refresh/logout не проходят
-  end-to-end.
+- `AuthController` объявлен, но реализация `AuthService` отсутствует;
+  register/login/MFA/refresh/logout не работают end-to-end.
+- Persistent `AuditService` и `AccountLockService` пока не интегрированы с
+  auth/business flows; их persistence не проверена на чистом PostgreSQL.
 - Нет JWT filter и реальной Spring Security authorization chain для API.
 - Большинство сервисов используют in-memory state; это не production persistence.
 - Нет integration test с PostgreSQL/Flyway для domain data и audit.
@@ -37,6 +43,6 @@ account lockout, QR validation, assignment deadlines/permissions и audit list.
 
 ## Следующий security gate
 
-Добавить identity/access entity, controllers и DTO; подключить сервисы к
-transactions и server-side authorization; затем повторить unit, MockMvc,
-PostgreSQL integration и negative tests в CI.
+Реализовать `AuthService`, persistent MFA challenge/secret и JWT filter;
+подключить audit/lockout/access checks к реальным use cases. Затем повторить
+unit, MockMvc, PostgreSQL integration и negative tests в CI.

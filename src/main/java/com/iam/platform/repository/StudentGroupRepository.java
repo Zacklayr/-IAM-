@@ -1,8 +1,8 @@
 package com.iam.platform.repository;
 
-import com.iam.platform.domain.entity.academic.StudentGroup;
-import com.iam.platform.domain.entity.academic.Faculty;
-import com.iam.platform.domain.entity.Department;
+import com.iam.platform.entity.StudentGroup;
+import com.iam.platform.entity.Faculty;
+import com.iam.platform.entity.Department;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

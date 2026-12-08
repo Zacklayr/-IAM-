@@ -1,7 +1,7 @@
 package com.iam.platform.service;
 
-import com.iam.platform.domain.entity.Profile;
-import com.iam.platform.domain.entity.User;
+import com.iam.platform.entity.Profile;
+import com.iam.platform.entity.User;
 import com.iam.platform.repository.ProfileRepository;
 
 import org.springframework.stereotype.Service;

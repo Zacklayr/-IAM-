@@ -1,4 +1,4 @@
-package com.service;
+package com.iam.platform.service;
 
 import com.iam.platform.entity.Department;
 import com.iam.platform.entity.Faculty;

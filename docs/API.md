@@ -1,64 +1,65 @@
-# API-контракт
+# API-контракт и фактические маршруты
 
-## Статус документа
+## Статус
 
-Этот файл фиксирует согласованный контракт и ожидаемые маршруты. После merge
-ветки security появились сервисы JWT/refresh/TOTP/RBAC/ABAC, но backend
-controllers и DTO для этих маршрутов всё ещё отсутствуют. Таблицы ниже —
-`CONTRACT`, а не список уже работающих endpoint-ов.
+Проверено 2026-12-08. Маршруты ниже объявлены в контроллерах, но API сейчас
+нельзя считать рабочим: контекст приложения не загружается, поскольку
+`AuthService` не имеет реализации. Ожидаемый base path `/api/v1` пока не
+совпадает с существующими mappings. Сначала согласовать версионирование, затем
+синхронизировать контроллеры и frontend.
 
-## Общие правила
+## Объявлено в коде (не подтверждено end-to-end)
 
-- Base path: `/api/v1`.
-- JSON: `Content-Type: application/json`.
-- Аутентификация: `Authorization: Bearer <accessToken>` после реализации JWT.
-- Ошибка должна иметь форму:
+| Method | Path | Контроллер | Статус |
+|---|---|---|---|
+| POST | `/api/auth/register` | `AuthController` | Mapping есть; реализация `AuthService` отсутствует |
+| POST | `/api/auth/login` | `AuthController` | Mapping есть; реализация `AuthService` отсутствует |
+| POST | `/api/auth/mfa/setup` | `AuthController` | Mapping есть; сервис отсутствует |
+| POST | `/api/auth/mfa/verify` | `AuthController` | Mapping есть; сервис отсутствует |
+| POST | `/api/auth/refresh` | `AuthController` | Mapping есть; сервис отсутствует |
+| POST | `/api/auth/logout` | `AuthController` | Mapping есть; сервис отсутствует |
+| GET | `/api/users` | `UserController` | Реализован вызов сервиса и response DTO |
+| GET | `/api/users/{id}` | `UserController` | Реализован вызов сервиса и response DTO |
+| GET/POST/DELETE | `/api/roles`, `/api/roles/{id}` | `RoleController` | Частичный CRUD; нет API contract tests |
+| GET/POST/DELETE | `/api/users/{userId}/roles` и `/{roleName}` | `UserRoleController` | Частичное назначение ролей; нет API contract tests |
+| GET | `/api/audit`, `/api/audit/user/{username}`, `/api/audit/action/{action}` | `AuditController` | Persistent service/table есть; требует `ROLE_SYSTEM_ADMIN` или `ROLE_AUDITOR`; нет полного app-context/E2E gate |
 
-```json
-{
-  "timestamp": "2026-11-24T12:00:00Z",
-  "status": 403,
-  "code": "FORBIDDEN",
-  "message": "Недостаточно прав",
-  "path": "/api/v1/grades/1"
-}
-```
+Наличие таблицы выше означает наличие route declaration, а не подтверждённую
+доступность во время запуска.
 
-Текущий frontend уже умеет читать `code`, `message`, `status`; сервер пока эту форму не выдаёт.
+`SecurityConfig` пока не разрешает анонимный доступ к `/api/auth/**`, а JWT
+authentication filter отсутствует. Поэтому даже после добавления сервиса
+нужно отдельно подключить эти mappings к API security chain.
 
-## Auth и identity — CONTRACT, backend отсутствует
+## Ещё не реализовано
 
-| Method | Path | Назначение |
-|---|---|---|
-| POST | `/auth/register` | Создание пользователя, validation, BCrypt |
-| POST | `/auth/login` | Проверка credentials; ответ token или MFA challenge |
-| POST | `/auth/mfa/setup` | Настройка TOTP |
-| POST | `/auth/mfa/verify` | Завершение MFA challenge и выдача токенов |
-| POST | `/auth/refresh` | Rotation refresh token |
-| POST | `/auth/logout` | Revocation refresh/session |
-| GET | `/me` | Текущий профиль и permissions |
-| GET/PATCH | `/users`, `/users/{id}` | Admin user management |
-| GET/POST/PATCH | `/roles`, `/roles/{id}` | Role/permission management |
+`GET /me`; user create/update/delete и role-permission update APIs; lessons,
+attendance QR scan, syllabi, assignments, submissions, reviews и grades API.
+Для них
+описанные ниже пути остаются целевым контрактом, а не работающими endpoint-ами.
 
-## Academic и attendance — CONTRACT, backend отсутствует
+## Целевой контракт
 
-| Area | Routes |
-|---|---|
-| Lessons | `GET/POST /lessons`, `GET/PATCH /lessons/{id}` |
-| QR | `POST /lessons/{id}/attendance-qr`, `POST /lessons/{id}/attendance-qr/revoke`, `POST /attendance/scan` |
-| Syllabi | `GET/POST/PATCH /syllabi`, `GET /syllabi/{id}` |
-| Assignments | `GET/POST/PATCH /assignments`, `GET /assignments/{id}` |
-| Submissions | `GET/POST /assignments/{id}/submissions`, `PATCH /submissions/{id}` |
-| Reviews | `GET /submissions?status=SUBMITTED`, `POST /submissions/{id}/review` |
-| Grades | `GET /grades`, `POST/PATCH /grades/{id}` |
-| Audit | `GET /audit` |
+- Base path: `/api/v1`; JSON request/response.
+- Bearer access token принимается только после реализации JWT filter.
+- `401` — отсутствует/истёкшая аутентификация; `403` — недостаточная
+  permission/scope; `409` — конфликт; `422` — validation error;
+  `413` — файл превышает лимит.
+- QR scan проверяет подпись, срок, занятие, группу, пользователя и повтор.
+- Frontend сообщает об успехе только после успешного ответа backend.
 
-## Контрактные правила
+Целевые academic routes: `GET/POST /lessons`, `POST /attendance/scan`,
+`GET/POST/PATCH /syllabi`, `GET/POST/PATCH /assignments`,
+`GET/POST /assignments/{id}/submissions`, reviews и grades.
 
-- `401 UNAUTHORIZED`: нет или просрочен access token.
-- `403 FORBIDDEN`: identity authenticated, но permission/scope не подходит.
-- `409 CONFLICT`: duplicate registration, reused QR, conflicting update.
-- `422 VALIDATION_ERROR`: входные данные невалидны.
-- `413 FILE_TOO_LARGE`: файл превышает лимит.
-- Frontend не объявляет успех до ответа сервера.
-- `POST /attendance/scan` обязан проверять token expiry, signature/hash, lesson, group, student и idempotency.
+## Фактический JSON ошибки
+
+`GlobalExceptionHandler` сейчас формирует `timestamp`, `status`, `error`,
+`message`, `path` и `validationErrors`. Согласованный выше контракт ожидает
+поле `code`; это расхождение нужно устранить до frontend-интеграции.
+
+## RBAC contract blocker
+
+В коде есть два разных enum `Role`: университетский каталог и security policy
+используют разные значения. До интеграции защищённых маршрутов нужно
+зафиксировать единый каталог и явное соответствие ролей permissions/scopes.

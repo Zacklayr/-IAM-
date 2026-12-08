@@ -2,16 +2,18 @@
 
 ## Фактическая база
 
-Проект — Java 17 / Spring Boot 3.4.5. Реализованы Spring Boot-каркас,
-BCrypt, JWT/refresh/TOTP/RBAC/ABAC/QR/assignment security services, базовый
-`SecurityFilterChain`, Flyway baseline, refresh-token migration, Thymeleaf UI
-и CI workflow. `mvn clean verify` проходит: 67 тестов без failures/errors.
-REST API `/api/v1`, identity/academic domain model и сквозной auth flow пока
-отсутствуют. Frontend вызывает будущие routes и не доказывает их существование.
+Проект — Java 17 / Spring Boot 3.4.5. Есть security service layer, identity и
+часть academic entities/migrations, CRUD services, UI и CI workflow.
+Контроллеры auth/users/roles объявлены, но `AuthService` пока только interface.
+Audit endpoint и persistent audit/login-attempt таблицы добавлены, но их
+запись не подключена к бизнес-сценариям. JWT filter, полный API flow и
+academic/attendance endpoints отсутствуют.
 
-Архитектурный блокер duplicate `PasswordConfig` устранён; `mvn clean verify`
-проходит. Следующий блокер — отсутствие domain/auth backend и реальных REST
-controllers, которые должны подключить уже созданные security services.
+По проверке 2026-12-08 package/import mismatch исправлены локально, а
+конфликт двух Spring beans `roleService` разведен. Компиляция проходит, но
+ApplicationContext не загружается из-за отсутствующего bean `AuthService`;
+`mvn clean verify` не проходит. Не утверждать, что tests/CI зелёные, до
+повторного полного gate.
 
 ## Общие правила для любого агента
 
@@ -23,11 +25,21 @@ controllers, которые должны подключить уже созда�
 
 ## Prompt: Team Lead
 
-Проведи приемку текущего репозитория по фактическому коду. Устрани только архитектурные противоречия, начиная с duplicate `passwordEncoder`, затем зафиксируй пакетные границы, DTO, миграции, порядок backend-работ и integration gates. Не объявляй routes из `docs/API.md` реализованными до появления контроллера, теста и успешного `mvn clean verify`. Раздели задачи Backend, Security/QA и Frontend.
+Проведи приемку текущего репозитория по фактическому коду. Устраняй
+архитектурные противоречия хирургически, фиксируй пакетные границы, DTO,
+миграции, порядок backend-работ и integration gates. Различай объявленные
+routes и работающие сценарии: требуются реализация service, тест и успешный
+`mvn clean verify`. Раздели задачи Backend, Security/QA и Frontend.
 
 ## Prompt: Backend Developer
 
-Работай по `docs/ARCHITECTURE.md` и `docs/API.md`. Сначала исправь загрузку context. Затем добавляй identity/access entity, repositories, migrations, DTO и services. Реализуй register/login/JWT/refresh/logout, MFA, RBAC/ABAC, lockout, rate limiting и audit. После этого — lessons, QR one-time validation, syllabi, assignments, submissions, reviews и grades. Каждую permission, ownership, deadline и QR-проверку выполняй на сервере. На каждый блок добавляй тесты и миграцию; не делай frontend.
+Работай по `docs/ARCHITECTURE.md` и `docs/API.md`. Не дублируй существующие
+user/role/organization entities и migrations. Сначала согласуй два разных role
+enum; затем реализуй AuthService, persistent MFA challenge/secret и JWT API
+security flow, включая публичные/защищённые routes. После этого — lessons,
+одноразовую QR attendance, syllabi, assignments, submissions, reviews и
+grades. Каждую permission, ownership, deadline и QR-проверку выполняй на
+сервере. На каждый блок добавляй тесты и migration; не делай frontend.
 
 ## Prompt: Cybersecurity / QA
 
@@ -35,4 +47,9 @@ controllers, которые должны подключить уже созда�
 
 ## Prompt: Frontend Developer
 
-Используй существующий Thymeleaf UI, `api.js` и QR camera helper. Не имитируй отсутствующий backend и не дублируй server authorization. После появления реальных controllers сверь payloads с `docs/API.md`, обработай 401/403/409/422/413, loading/empty/error states и проверь login/register/MFA, QR, submissions, reviews и grades end-to-end.
+Используй существующий Thymeleaf UI, `api.js` и QR camera helper. Не имитируй
+отсутствующий backend и не дублируй server authorization. Согласуй с Team Lead
+фактический `/api/...` vs целевой `/api/v1/...` base path. После реализации
+сервисов и тестов сверь payloads с `docs/API.md`, обработай
+401/403/409/422/413, loading/empty/error states и проверь auth, QR,
+submissions, reviews и grades end-to-end.

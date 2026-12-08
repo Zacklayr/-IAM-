@@ -1,4 +1,4 @@
-package com.service;
+package com.iam.platform.service;
 
 import com.iam.platform.Role;
 import com.iam.platform.entity.RoleEntity;
@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
-@Service
+@Service("roleManagementService")
 @Transactional
 public class RoleService {
 

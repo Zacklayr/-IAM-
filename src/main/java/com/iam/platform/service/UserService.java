@@ -1,4 +1,4 @@
-package com.service;
+package com.iam.platform.service;
 
 import com.iam.platform.entity.User;
 import com.iam.platform.repository.UserRepository;

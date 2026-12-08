@@ -2,23 +2,25 @@
 
 ## Scope
 
-Текущий scope — security service layer и будущий `/api/v1` backend. Security
-services уже реализованы и покрыты unit-тестами, но не подключены к auth REST,
-HTTP filters и полноценной доменной БД.
+Текущий scope — security service layer и частичный REST/domain backend.
+AuthController и DTO объявлены, но реализация `AuthService` отсутствует;
+ApplicationContext не загружается. Security services не подключены к полному
+auth REST flow и JWT HTTP filter.
 
 ## Threats and controls
 
 | Угроза | Текущий контроль | Ограничение |
 |---|---|---|
-| Password theft | BCrypt cost 12 | User persistence и register/login отсутствуют |
+| Password theft | BCrypt cost 12; users table/entity есть | Register/login service отсутствует |
 | JWT tampering/expiry | JJWT signature and expiration checks | Нет JWT authentication filter |
-| Refresh-token theft | Random token, SHA-256 hash, revoke/expiry, Flyway V2 | Нет REST rotation endpoint |
+| Refresh-token theft | Random token, SHA-256 hash, revoke/expiry, Flyway V2 | Controller объявлен, service flow отсутствует |
 | Brute-force login | 5 failures / 15-minute lockout service | Не подключено к login endpoint, in-memory |
 | Request abuse | 10 requests / 60-second client window | Не подключено к HTTP filter, in-memory |
 | Unauthorized grades/assignments | Role and ownership checks | Нет domain entities и REST authorization |
-| Invalid MFA | TOTP secret/code verification | Нет secret persistence и MFA endpoints |
+| Invalid MFA | TOTP secret/code verification; MFA routes объявлены | Нет secret persistence и реализации AuthService |
 | QR replay/forgery | expiry, signature flag, group/student match, one-time token set | Нет persistent attendance record и cryptographic QR creation |
-| Audit tampering | Append-only in-memory event list | Нет PostgreSQL audit table и API |
+| Audit tampering | Audit entity/table/service/API есть; endpoint ограничен method security | Business events ещё не записываются автоматически, нет clean PostgreSQL test |
+| Account lockout | Persistent login-attempt table/service добавлены | Не подключено к login flow; старый in-memory service остаётся |
 | Late/duplicate submission | deadline and duplicate checks | In-memory assignment state, нет submission entity |
 
 ## Security invariants
