@@ -1,3 +1,4 @@
+
 spring:
   application:
     name: iam-platform
@@ -20,7 +21,15 @@ management:
     health:
       probes:
         enabled: true
+
 jwt:
   secret: ${JWT_SECRET}
   expiration: 900000
   refresh-expiration: 604800000
+
+iam:
+  security:
+    lockout:
+      max-failed-attempts: 5
+      window-minutes: 15
+      duration-minutes: 15
