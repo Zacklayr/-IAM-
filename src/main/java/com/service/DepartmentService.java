@@ -1,6 +1,7 @@
 package com.service;
 
-import com.iam.platform.domain.entity.Department;
+import com.iam.platform.entity.Department;
+import com.iam.platform.entity.Faculty;
 import com.iam.platform.repository.DepartmentRepository;
 
 import org.springframework.stereotype.Service;
@@ -36,9 +37,8 @@ public class DepartmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<Department> getDepartmentsByFaculty(
-            com.iam.platform.domain.entity.Faculty faculty) {
-        return departmentRepository.findByFaculty(faculty);
+    public List<Department> getDepartmentsByFaculty(Faculty faculty) {
+        return departmentRepository.findByFacultyId(faculty.getId());
     }
 
     public Department createDepartment(Department department) {

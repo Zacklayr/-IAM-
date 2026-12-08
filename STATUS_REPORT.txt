@@ -123,3 +123,4 @@
 workflow. Архитектурный и unit-test gates закрыты. Backend REST, identity/
 academic domain, production persistence и сквозная frontend-интеграция ещё
 не реализованы, поэтому проект не готов к production deployment.
+

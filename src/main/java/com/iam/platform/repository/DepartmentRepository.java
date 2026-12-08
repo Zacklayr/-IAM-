@@ -1,6 +1,6 @@
 package com.iam.platform.repository;
 
-import com.iam.platform.domain.model.Department;
+import com.iam.platform.entity.Department;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
